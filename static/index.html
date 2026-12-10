@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>Read Elsewhere</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-actions">
+      <button id="open-settings" class="text-button" type="button">Set up Kindle</button>
+      <button id="theme-toggle" class="text-button" type="button">Dark</button>
+    </div>
+  </header>
+  <main>
+    <div class="hero-copy">
+      <div class="display-title"><a id="home-link" href="/" aria-label="Read Elsewhere home"><h1 id="hero-title">READ.</h1></a></div>
+    </div>
+    <section id="welcome" class="welcome" aria-label="Convert a source">
+      <div class="import-tabs" role="tablist" aria-label="Source">
+        <button id="article-tab" class="import-tab" type="button" role="tab" aria-selected="true" aria-controls="article-import">URL</button>
+        <button id="pdf-tab" class="import-tab" type="button" role="tab" aria-selected="false" aria-controls="pdf-import" tabindex="-1">PDF</button>
+      </div>
+      <div id="article-import" role="tabpanel" aria-labelledby="article-tab">
+        <form id="article-form">
+          <label for="article-url">URL</label>
+          <div class="url-row"><input id="article-url" type="url" placeholder="Paste a link." required autocomplete="off" autofocus><button id="import-article" class="button button-primary" type="submit">Prepare</button></div>
+        </form>
+        <details class="paste-text"><summary>Paste text</summary>
+          <form id="text-form"><label for="text-title">Title</label><input id="text-title" type="text" maxlength="300"><label for="pasted-text">Text</label><textarea id="pasted-text" rows="8" minlength="20" maxlength="1000000" required></textarea><button id="import-text" class="button" type="submit">Prepare</button></form>
+        </details>
+      </div>
+      <div id="pdf-import" role="tabpanel" aria-labelledby="pdf-tab" hidden>
+        <label id="drop-zone" class="drop-zone" for="file-input" tabindex="0" role="button" aria-label="Choose a PDF"><span>Drop or <u>click</u></span><small>Up to 100 MB</small></label>
+        <input id="file-input" class="visually-hidden" type="file" accept=".pdf,application/pdf" tabindex="-1">
+        <details class="advanced"><summary>PDF options</summary><div class="advanced-content">
+          <div class="option-row"><label for="layout">Layout</label><select id="layout"><option value="auto">Automatic</option><option value="single">One column</option><option value="two">Two columns</option></select></div>
+          <label class="check-row"><input id="remove-headers" type="checkbox" checked><span>Remove repeated headers and page numbers</span></label>
+          <label class="check-row"><input id="dehyphenate" type="checkbox" checked><span>Repair broken lines and split words</span></label>
+          <label class="check-row"><input id="include-images" type="checkbox" checked><span>Keep images</span></label>
+          <label class="check-row"><input id="ocr" type="checkbox" checked><span>Recognize scanned text</span></label>
+          <p id="ocr-status" class="field-help"></p>
+          <div class="range-row"><div><label for="start-page">First page</label><input id="start-page" type="number" min="1" step="1" placeholder="1"></div><div><label for="end-page">Last page</label><input id="end-page" type="number" min="1" step="1" placeholder="All"></div></div>
+        </div></details>
+      </div>
+      <div class="sample-row"><button id="try-sample" class="text-button" type="button">Click for sample</button></div>
+    </section>
+
+    <section id="processing" class="processing" hidden aria-live="polite" aria-labelledby="processing-title">
+      <h1 id="processing-title">Preparing</h1><p id="processing-message">Reading source…</p><progress id="progress" max="100" value="0" aria-label="Conversion progress"></progress><p id="processing-detail" class="field-help"></p>
+    </section>
+
+    <section id="source-choice" class="source-choice" hidden aria-labelledby="source-choice-title">
+      <div class="source-choice-heading"><h1 id="source-choice-title">Choose a reading copy</h1><button id="source-choice-back" class="text-button" type="button">New URL</button></div>
+      <p id="source-choice-document"></p><p id="source-choice-reason" class="field-help"></p><div id="source-candidates" class="source-candidates"></div>
+    </section>
+
+    <section id="workspace" class="workspace" hidden aria-label="Reading preview">
+      <div class="workspace-heading"><div><h1 id="book-heading">Preview</h1><p id="book-summary" class="book-summary"></p></div><div class="heading-actions"><button id="new-book" class="text-button" type="button">New</button><button id="export" class="button" type="button">EPUB</button><button id="send-kindle" class="button button-primary" type="button">Send to Kindle</button></div></div>
+      <div id="delivery-status" class="delivery-status" hidden role="status"></div>
+      <div class="workspace-grid">
+        <aside class="book-sidebar" aria-label="Book details">
+          <section id="cover-section" tabindex="0" title="Paste an image here with ⌘V" class="cover-section" aria-labelledby="cover-label"><h2 id="cover-label">Cover</h2><button id="enlarge-cover" class="cover-image-wrap" type="button" aria-label="Enlarge cover" aria-haspopup="dialog"><img id="cover-preview" class="cover-preview" alt="Book cover" hidden><span id="cover-preview-error" class="field-help" hidden>Cover unavailable.</span></button><div class="cover-actions"><button id="choose-cover" class="text-button" type="button">Choose cover</button><button id="paste-cover" class="text-button" type="button">Paste cover</button><button id="find-cover" class="text-button" type="button">Find cover</button><button id="reset-cover" class="text-button" type="button">Reset</button></div><input id="cover-file" class="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp" aria-label="Choose a book cover" tabindex="-1"></section>
+          <section class="sidebar-section"><label for="book-title">Title</label><input id="book-title" type="text" maxlength="300"><label for="book-author">Author</label><input id="book-author" type="text" maxlength="300"><details class="metadata-options"><summary>More</summary><label for="book-language">Language</label><input id="book-language" type="text" value="en" maxlength="35" placeholder="en"></details></section>
+          <div id="warnings" class="warnings"></div>
+        </aside>
+        <div class="review-main">
+          <div class="review-toolbar"><div class="page-navigation"><button id="previous-page" class="icon-button" aria-label="Previous page" type="button">←</button><label for="page-number">Page</label><input id="page-number" type="number" min="1" step="1" value="1" aria-label="Source page number"><span id="page-total">of 1</span><button id="next-page" class="icon-button" aria-label="Next page" type="button">→</button></div><div class="review-actions"><label class="preview-size" for="font-size">Aa<input id="font-size" type="range" min="14" max="26" value="18" aria-label="Preview font size"></label><button id="toggle-edit" class="button button-small" type="button" aria-pressed="false">Edit text</button></div></div>
+          <div class="comparison">
+            <section class="preview-pane source-pane" aria-label="Original source"><div class="pane-label"><span>Original</span><span id="source-kind">PDF</span></div><div id="pdf-source" class="source-canvas"><img id="source-image" alt="Original PDF page 1"><p id="source-error" hidden>Could not display this page.</p></div><div id="article-source" class="article-source" hidden><a id="article-source-link" target="_blank" rel="noopener noreferrer"></a><span id="source-origin"></span></div></section>
+            <section class="preview-pane output-pane" aria-label="Converted preview"><div class="pane-label"><span id="reader-label">Preview</span><span id="preview-type">Text</span></div><div id="reader" class="reader"></div><div id="page-preservation" class="reader-bottom"><label class="check-row"><input id="preserve-page" type="checkbox"><span>Keep this page as an image</span></label><p class="field-help">Image pages retain their layout; text size is fixed.</p></div></section>
+          </div>
+          <div class="review-footnote"><span id="page-block-count"></span><button id="restore-page" class="text-button" type="button">Restore text</button></div>
+          <div id="export-success" class="export-success" hidden role="status"><span>EPUB downloaded.</span><a href="https://www.amazon.com/sendtokindle" target="_blank" rel="noopener noreferrer">Open Amazon Send to Kindle</a></div>
+        </div>
+      </div>
+    </section>
+    <div id="error-banner" class="error-banner" hidden role="alert"><span id="error-message"></span><button id="dismiss-error" type="button" aria-label="Dismiss error">×</button></div>
+    <div id="live-status" class="visually-hidden" role="status" aria-live="polite"></div>
+  </main>
+  <div id="image-menu" class="image-menu" role="menu" aria-label="Image actions" hidden><button id="image-use-cover" role="menuitem" type="button">Use as cover</button></div>
+  <dialog id="cover-lightbox" class="cover-lightbox" aria-label="Enlarged book cover">
+    <button id="close-cover-lightbox" class="icon-button" type="button" aria-label="Close enlarged cover" autofocus>×</button>
+    <img id="large-cover-image" alt="Book cover">
+  </dialog>
+  <dialog id="cover-dialog" class="cover-dialog" aria-labelledby="cover-dialog-title">
+    <div class="dialog-heading"><h2 id="cover-dialog-title">Find cover</h2><button id="close-cover-dialog" class="icon-button" type="button" aria-label="Close cover search">×</button></div>
+    <form id="cover-search-form"><label for="cover-query">Title, ISBN, or URL</label><div class="cover-search-row"><input id="cover-query" type="text" maxlength="2048" autocomplete="off" required><button id="cover-search-submit" class="button" type="submit">Search</button></div></form>
+    <p id="cover-search-status" class="field-help" role="status" hidden></p><div id="cover-results" class="cover-results" role="list" aria-label="Cover results"></div>
+  </dialog>
+  <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-title">
+    <form id="settings-form"><div class="dialog-heading"><h2 id="settings-title">Kindle address</h2><button id="close-settings" class="icon-button" type="button" aria-label="Close Kindle setup">×</button></div>
+      <label for="kindle-address">1. Kindle email</label><input id="kindle-address" type="email" required placeholder="you@kindle.com" autocomplete="off">
+      <p class="field-help"><a href="https://www.amazon.com/mycd" target="_blank" rel="noopener noreferrer">Find your Kindle address</a> under Preferences → Personal Document Settings.</p>
+      <div id="apple-mail-setup" class="mail-setup">
+        <label for="apple-mail-sender">2. Send from Apple Mail</label>
+        <button id="connect-mail" class="button" type="button">Connect Apple Mail</button>
+        <select id="apple-mail-sender" aria-label="Apple Mail sending address" hidden></select>
+        <p id="mail-connect-status" class="field-help" role="status">Uses an account already in Mail. No password needed here.</p>
+        <p class="field-help">3. Add <strong id="approved-sender">your sending address</strong> to <a href="https://www.amazon.com/mycd" target="_blank" rel="noopener noreferrer">Amazon’s approved senders</a> under Personal Document Settings.</p>
+      </div>
+      <p id="mail-method-note" class="field-help">Uses your Apple Mail account. Add its sending address to <a href="https://www.amazon.com/mycd" target="_blank" rel="noopener noreferrer">Amazon’s approved senders</a> once.</p>
+      <details class="advanced mail-advanced"><summary>Advanced</summary><div class="advanced-content"><label for="delivery-method">Send using</label><select id="delivery-method"><option value="apple_mail">Apple Mail</option><option value="smtp">SMTP</option></select>
+        <div id="smtp-fields" class="settings-grid" hidden>
+          <div class="full-width"><label for="mail-sender">Sending address</label><input id="mail-sender" type="email" autocomplete="email"></div>
+          <div class="full-width"><label for="mail-host">SMTP server</label><input id="mail-host" type="text" placeholder="smtp.example.com" autocomplete="off"></div>
+          <div><label for="mail-security">Connection</label><select id="mail-security"><option value="starttls">STARTTLS</option><option value="ssl">SSL / TLS</option></select></div><div><label for="mail-port">Port</label><input id="mail-port" type="number" min="1" max="65535" value="587"></div>
+          <div class="full-width"><label for="mail-username">Username</label><input id="mail-username" type="text" autocomplete="username"></div>
+          <div class="full-width"><label for="mail-password">App password</label><input id="mail-password" type="password" autocomplete="new-password"><p id="password-note" class="field-help"></p></div>
+        </div>
+      </div></details>
+      <p id="settings-error" class="settings-message" role="alert" hidden></p><div class="dialog-footer"><button id="test-kindle" class="button" type="submit">Save &amp; send test</button><button id="save-settings" class="button button-primary" type="submit">Save</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

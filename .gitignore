@@ -1,0 +1,24 @@
+# Local environments and generated files
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+work/
+build/
+dist/
+*.spec
+*.app/
+*.zip
+*.epub
+*.log
+
+# Personal delivery preferences and credentials
+.env
+.env.*
+!.env.example
+kindle.json
+settings.json
+*.pem
+*.key

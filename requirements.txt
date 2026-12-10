@@ -1,0 +1,4 @@
+PyMuPDF==1.26.5
+trafilatura==2.0.0
+certifi>=2025.1.31
+Pillow>=10,<12
