@@ -10,6 +10,7 @@ if [ ! -x "$READELSEWHERE_PYTHON" ]; then
   python3 -m venv "$READELSEWHERE_SOURCE/.venv"
 fi
 "$READELSEWHERE_PYTHON" -m pip install -r "$READELSEWHERE_SOURCE/requirements.txt" 'pyinstaller>=6.22,<7'
+"$READELSEWHERE_PYTHON" "$READELSEWHERE_SOURCE/macos/fetch_sparkle.py" "$READELSEWHERE_BUILD/sparkle"
 /usr/bin/xcrun swiftc -O -target "$(uname -m)-apple-macosx11.3" -module-cache-path "$READELSEWHERE_BUILD/swift-cache" "$READELSEWHERE_SOURCE/app/ocr.swift" -o "$READELSEWHERE_BUILD/native/readelsewhere-ocr"
 /usr/bin/xcrun swiftc -O -target "$(uname -m)-apple-macosx11.3" -module-cache-path "$READELSEWHERE_BUILD/swift-cache" "$READELSEWHERE_SOURCE/app/webreader.swift" -o "$READELSEWHERE_BUILD/native/readelsewhere-webreader"
 export PYINSTALLER_CONFIG_DIR="$READELSEWHERE_BUILD/pyinstaller-cache"
@@ -20,6 +21,7 @@ export PYINSTALLER_CONFIG_DIR="$READELSEWHERE_BUILD/pyinstaller-cache"
   --add-binary "$READELSEWHERE_BUILD/native/readelsewhere-webreader:." \
   --collect-data trafilatura --collect-data justext --collect-data certifi \
   --collect-data htmldate --collect-data dateparser \
+  --collect-submodules encodings \
   --hidden-import trafilatura --hidden-import lxml.etree --hidden-import PIL.Image --hidden-import browser_reader \
   "$READELSEWHERE_SOURCE/app/server.py"
 READELSEWHERE_STAGING_PARENT="$(mktemp -d "${TMPDIR:-/tmp}/readelsewhere-build.XXXXXX")"
@@ -30,6 +32,7 @@ fi
 mkdir -p "$READELSEWHERE_STAGING/Contents/MacOS" "$READELSEWHERE_STAGING/Contents/Resources"
 cp -R "$READELSEWHERE_BUILD/dist/readelsewhere-server" "$READELSEWHERE_STAGING/Contents/Resources/readelsewhere-server"
 /usr/bin/xcrun swiftc -O -target "$(uname -m)-apple-macosx11.3" -module-cache-path "$READELSEWHERE_BUILD/swift-cache" \
+  -F "$READELSEWHERE_BUILD/sparkle" -framework Sparkle -Xlinker -rpath -Xlinker @executable_path/../Frameworks \
   "$READELSEWHERE_SOURCE/macos/ReadElsewhereLauncher.swift" -o "$READELSEWHERE_STAGING/Contents/MacOS/readelsewhere"
 /usr/bin/xcrun swiftc -O -target "$(uname -m)-apple-macosx11.3" -module-cache-path "$READELSEWHERE_BUILD/swift-cache" "$READELSEWHERE_SOURCE/macos/MakeIcon.swift" -o "$READELSEWHERE_BUILD/native/make-icon"
 "$READELSEWHERE_BUILD/native/make-icon" "$READELSEWHERE_BUILD/ReadElsewhere.iconset"
@@ -52,7 +55,11 @@ cat > "$READELSEWHERE_STAGING/Contents/Info.plist" <<'PLIST'
 <key>NSPrincipalClass</key><string>NSApplication</string>
 </dict></plist>
 PLIST
+mkdir -p "$READELSEWHERE_STAGING/Contents/Frameworks"
+cp -R "$READELSEWHERE_BUILD/sparkle/Sparkle.framework" "$READELSEWHERE_STAGING/Contents/Frameworks/"
+"$READELSEWHERE_PYTHON" "$READELSEWHERE_SOURCE/macos/configure_updates.py" "$READELSEWHERE_STAGING/Contents/Info.plist" "$(uname -m)"
 "$READELSEWHERE_PYTHON" "$READELSEWHERE_SOURCE/macos/collect_licenses.py" "$READELSEWHERE_STAGING/Contents/Resources" "$READELSEWHERE_SOURCE"
+cp "$READELSEWHERE_BUILD/sparkle/LICENSE" "$READELSEWHERE_STAGING/Contents/Resources/Licenses/Sparkle-LICENSE.txt"
 /usr/bin/xattr -cr "$READELSEWHERE_STAGING"
 /usr/bin/xattr -d com.apple.FinderInfo "$READELSEWHERE_STAGING" 2>/dev/null || true
 /usr/bin/codesign --force --deep --sign - "$READELSEWHERE_STAGING"

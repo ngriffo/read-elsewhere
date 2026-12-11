@@ -30,6 +30,12 @@
   After that, open this copy normally. No Terminal needed.
   <a href="https://support.apple.com/en-us/102445">[ APPLE'S INSTRUCTIONS ]</a>
 
+  UPDATES ................................................
+
+  Updates download automatically and install when you quit.
+  Or use Read Elsewhere &gt; Check for Updates.
+  Older copies need one manual download to get this feature.
+
   USE ....................................................
 
   Paste a link or drop a PDF. Review, then save an EPUB
@@ -72,7 +78,7 @@
 
   Save your EPUB before quitting. Complex PDFs may need
   corrections. Conversion is local; web imports, cover
-  searches, and email need a connection. No analytics.
+  searches, updates, and email need a connection. No analytics.
 
   SOURCE .................................................
 

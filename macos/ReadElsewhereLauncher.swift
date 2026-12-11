@@ -1,6 +1,7 @@
 import AppKit
 import Darwin
 import WebKit
+import Sparkle
 
 // A transparent native drag strip, independent of WebKit's text selection.
 final class WindowDragStrip: NSView {
@@ -24,6 +25,7 @@ final class WindowDragStrip: NSView {
 }
 
 final class ReadElsewhereDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate, WKScriptMessageHandler {
+    private let updaterController = SPUStandardUpdaterController(startingUpdater: false, updaterDelegate: nil, userDriverDelegate: nil)
     private var server: Process?
     private var timer: Timer?
     private var serverURL: URL?
@@ -40,6 +42,7 @@ final class ReadElsewhereDelegate: NSObject, NSApplicationDelegate, WKNavigation
         installMenu()
         createWindow()
         startServer()
+        updaterController.startUpdater()
     }
 
     private func installMenu() {
@@ -50,6 +53,9 @@ final class ReadElsewhereDelegate: NSObject, NSApplicationDelegate, WKNavigation
         let open = NSMenuItem(title: "Open Read Elsewhere", action: #selector(openReadElsewhere), keyEquivalent: "o")
         open.target = self
         menu.addItem(open)
+        let updates = NSMenuItem(title: "Check for Updates…", action: #selector(SPUStandardUpdaterController.checkForUpdates(_:)), keyEquivalent: "")
+        updates.target = updaterController
+        menu.addItem(updates)
         menu.addItem(NSMenuItem.separator())
         menu.addItem(NSMenuItem(title: "Quit Read Elsewhere", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         applicationItem.submenu = menu

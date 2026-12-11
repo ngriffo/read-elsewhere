@@ -49,3 +49,44 @@ def test_comment_child_in_list_is_removed_before_tag_normalization():
 def test_explicit_lecture_credit_is_not_translator():
     source=page(byline='<p>Three lectures given by Rudolf Steiner at Dornach in 1917. Translated by Charles Davy.</p>')
     assert analyze_html(source,'https://archive.example.org/book')['author']=='Rudolf Steiner'
+
+@pytest.mark.parametrize('name', ['J. C. R. Licklider', 'Jane Doe', 'Ursula K. Le Guin', 'José García', 'Ludwig van Beethoven', 'Jean-Paul Sartre', 'Mary O’Connor'])
+@pytest.mark.parametrize('markup', ['<p>{}</p>', '<p><b>{}</b><br>Example University<br>March 1960</p>', '<h2>{}</h2>', '<div><span>{}</span></div>'])
+def test_unlabelled_author_below_title(name, markup):
+    source=page(byline=markup.format(name))
+    assert analyze_html(source,'https://example.org/story')['author']==name
+
+@pytest.mark.parametrize('text', ['Summary', 'Historical Overview', 'Example University', 'Research Methods', 'Chapter One', 'March 1960', 'A New Beginning', 'The river flows through the valley.'])
+def test_opening_text_is_not_a_name(text):
+    assert analyze_html(page(byline='<h2>'+text+'</h2>'),'https://example.org/story')['author']==''
+
+@pytest.mark.parametrize('wrapper', ['<aside>{}</aside>', '<nav>{}</nav>', '<div hidden>{}</div>', '<div class="related">{}</div>'])
+def test_unlabelled_credit_ignores_unrelated_regions(wrapper):
+    source=page(byline=wrapper.format('<p>Wrong Person</p>')+'<p>Jane Doe</p>')
+    assert analyze_html(source,'https://example.org/story')['author']=='Jane Doe'
+
+def test_legacy_paper_title_and_author_survive_import():
+    source='<html><head><title>Man-Computer Symbiosis</title></head><body><center><font size=6><b>Man-Computer Symbiosis</b></font><p><b>J. C. R. Licklider</b><br>IRE Transactions on Human Factors in Electronics,<br>volume HFE-1, pages 4-11, March 1960</center><h2>Summary</h2><blockquote>'+PROSE+'</blockquote><h1>1 Introduction</h1><p>'+PROSE+'</p></body></html>'
+    book,_,_=_extract(source,'https://example.org/paper')
+    assert book['author']=='J. C. R. Licklider'
+    assert book['title']=='Man-Computer Symbiosis'
+
+def test_name_after_prose_is_not_author():
+    assert analyze_html(page(byline='<p>'+PROSE+'</p><b>Jane Doe</b>'),'https://example.org/story')['author']==''
+
+@pytest.mark.parametrize('head', ['<meta name="author" content="Credited Writer">', '<script type="application/ld+json">{"@type":"Article","headline":"River journey","author":{"name":"Credited Writer"}}</script>'])
+def test_explicit_metadata_wins_over_inferred_credit(head):
+    assert analyze_html(page(head, '<p>Another Person</p>'),'https://example.org/story')['author']=='Credited Writer'
+
+def test_document_host_does_not_infer_uploader_from_title_block():
+    assert analyze_html(page(byline='<p>Uploader Name</p>'),'https://www.scribd.com/document/123/story')['author']==''
+
+def test_detected_author_reaches_epub_metadata(tmp_path):
+    import io
+    import zipfile
+    import xml.etree.ElementTree as ET
+    from epub import make_epub
+    book,_,_=_extract(page(byline='<p><b>J. C. R. Licklider</b><br>Example University</p>'),'https://example.org/paper')
+    with zipfile.ZipFile(io.BytesIO(make_epub(book,tmp_path))) as archive:
+        metadata=ET.fromstring(archive.read(next(n for n in archive.namelist() if n.endswith('.opf'))))
+        assert metadata.find('.//{http://purl.org/dc/elements/1.1/}creator').text=='J. C. R. Licklider'

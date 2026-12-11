@@ -153,6 +153,19 @@ def extract_html(html, url: str = "") -> dict:
             remove_comments=True, remove_pis=True, no_network=True))
     except (ValueError, etree.ParserError):
         raise ArticleError("No readable article was found on that page.") from None
+    # Government scans often wrap an entire book in one preformatted block.
+    # Preserve its blank-line paragraph boundaries before readability runs.
+    for pre in list(document.xpath('//pre')):
+        value = ''.join(pre.itertext())
+        if len(value) > 100000 and not pre.xpath('.//code'):
+            pre.tag = 'div'
+            for child in list(pre):
+                pre.remove(child)
+            pre.text = None
+            for chunk in re.split(r'\n[ \t]*\n', value):
+                if chunk.strip():
+                    paragraph = etree.SubElement(pre, 'p')
+                    paragraph.text = chunk
     for paragraph in list(document.xpath('//p[.//img]')):
         parent = paragraph.getparent()
         if parent is None:
@@ -214,7 +227,7 @@ def extract_html(html, url: str = "") -> dict:
                 blocks.append(dict(id="a-%d" % (len(blocks) + 1), kind="image",
                                    text="", page=1, image_url=source,
                                    alt=_clean(node.get("alt") or node.get("title") or "Illustration")))
-        elif any(child.tag == "graphic" for child in node.iter() if child is not node) and tag in ("p", "quote", "code", "item", "head"):
+        elif any(child.tag == "graphic" for child in node.iter() if child is not node) and tag in ("p", "quote", "code", "item", "head", "cell"):
             # Images can occur inside a paragraph, with prose on either side.
             # Flush text at each image so neither the image nor its tail disappears.
             pending = []
@@ -243,7 +256,7 @@ def extract_html(html, url: str = "") -> dict:
             for row in node.findall("row"):
                 append("paragraph", " | ".join(_text(cell) for cell in row if _text(cell)))
             warnings.append({"page": 1, "code": "article_table", "message": "A table was converted to text rows. Check its reading order against the original article."})
-        elif tag in ("p", "quote", "code", "item"):
+        elif tag in ("p", "quote", "code", "item", "cell"):
             append("paragraph", _text(node))
         elif list(node):
             for child in node:

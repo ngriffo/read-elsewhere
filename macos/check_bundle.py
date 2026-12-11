@@ -8,9 +8,14 @@ import time
 import urllib.request
 import io
 import zipfile
+import plistlib
 
 bundle = Path(sys.argv[1]).resolve()
 architecture = sys.argv[2]
+info=plistlib.loads((bundle/'Contents/Info.plist').read_bytes())
+assert info['SUFeedURL'].endswith('/appcast-'+architecture+'.xml')
+assert info['SUAutomaticallyUpdate'] and info['SURequireSignedFeed']
+assert (bundle/'Contents/Frameworks/Sparkle.framework/Sparkle').exists()
 engine = bundle / 'Contents/Resources/readelsewhere-server/readelsewhere-server'
 for executable in [bundle / 'Contents/MacOS/readelsewhere', engine,
                    engine.parent / '_internal/readelsewhere-ocr',

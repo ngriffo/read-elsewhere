@@ -60,6 +60,8 @@ def _parse(value):
                 value = value.decode("utf-8")
             except UnicodeDecodeError:
                 pass  # Let lxml honor an explicitly declared legacy encoding.
+        if isinstance(value, str):
+            value = re.sub(r'^\s*<\?xml[^?]*\?>', '', value, count=1)
         return lhtml.fromstring(value, parser=parser)
     except (etree.ParserError, ValueError, TypeError):
         return lhtml.fromstring("<html></html>", parser=parser)
@@ -253,6 +255,51 @@ def _author_names(value, references=None):
     return value
 
 
+def _opening_author(root, eligible):
+    """A short name directly below the displayed title on legacy article pages.
+
+    Only inspect the title block before prose starts; names in references,
+    quotations, affiliations and navigation are not article credits.
+    """
+    titles = root.getroottree().xpath('//title/text()')
+    keys = {_normalized(t) for t in titles if t.strip()}
+    title_seen = False
+    for node in root.iter():
+        if not isinstance(node.tag, str) or not eligible(node):
+            continue
+        if node.tag not in ('h1', 'h2', 'h3', 'p', 'b', 'strong', 'div', 'span', 'a', 'font', 'address'):
+            continue
+        # Containers repeat their children's text. Examine the smallest blocks.
+        if node.xpath('.//h1|.//h2|.//h3|.//p|.//b|.//strong|.//div|.//span|.//a|.//font'):
+            continue
+        value = _text(node)
+        if not value:
+            continue
+        if not title_seen:
+            if _normalized(value) in keys or node.tag == 'h1':
+                title_seen = True
+            continue
+        # The first visible block after the title must itself be a credit.
+        if node.tag == 'address':
+            # HTML address directly under a title conventionally credits its
+            # writer; later lines and comma suffixes identify date/affiliation.
+            value = (node.text or '').split(',')[0].strip() or value
+        value = re.sub(r'[⁰¹²³⁴⁵⁶⁷⁸⁹*†‡]+$', '', value).strip()
+        words = value.split()
+        rejected = re.search(r'\b(?:abstract|summary|introduction|conclusion|chapter|section|contents|university|institute|department|transactions|journal|press|copyright|translated|edited|published|updated|research|study|overview|history|download|subscribe)\b', value, re.I)
+        if (not 2 <= len(words) <= 8 or len(value) > 100 or rejected
+                or words[0].casefold() in {'a', 'an', 'the', 'our', 'this', 'these', 'how', 'why', 'what'}):
+            return ''
+        particles = {'de', 'del', 'da', 'di', 'van', 'von', 'der', 'den', 'le', 'la', 'and', '&'}
+        for word in words:
+            if word in particles:
+                continue
+            if not word[0].isupper() or not all(c.isalpha() or c in ".’'-" for c in word):
+                return ''
+        return _author_names(value)
+    return ''
+
+
 def _visible_author(tree, document_host=False):
     # Hosted document accounts generally identify the uploader, not the writer.
     if document_host:
@@ -262,37 +309,63 @@ def _visible_author(tree, document_host=False):
     def eligible(node):
         for ancestor in [node, *node.iterancestors()]:
             marker = ' '.join((ancestor.get('class', ''), ancestor.get('id', '')))
-            if ancestor.tag in ('aside', 'nav', 'footer') or re.search(r'comment|related|recommend|uploader', marker, re.I):
+            if ancestor.tag in ('aside', 'nav', 'footer', 'blockquote', 'figure') or re.search(r'comment|related|recommend|uploader', marker, re.I):
                 return False
         return not _hidden(node)
-    candidates = root.xpath('.//*[@rel="author" or @itemprop="author" or @itemprop="creator"]')
+    # Scholarly HTML separates names from affiliation/contact/footnote spans.
+    scholarly = []
+    for node in root.xpath('.//*[contains(concat(" ",normalize-space(@class)," ")," ltx_personname ")]'):
+        if not eligible(node) or not any('ltx_role_author' in p.get('class', '').split() for p in node.iterancestors()):
+            continue
+        clean = deepcopy(node)
+        for child in list(clean.xpath('.//sup|.//*[contains(concat(" ",normalize-space(@class)," ")," ltx_note ")]')):
+            if child.getparent() is not None:
+                child.drop_tree()
+        name = _author_names(_text(clean))
+        if name:
+            scholarly.append(name)
+    if scholarly:
+        return _author_names(scholarly)
+    candidates = root.xpath('.//*[@rel="author" or @itemprop="author" or @itemprop="creator" or @property="schema:author"]')
     candidates += root.xpath('.//*[@class or @id]')
+    names = []
     for node in candidates:
         marker = ' '.join((node.get('class', ''), node.get('id', '')))
-        semantic = node.get('rel') == 'author' or node.get('itemprop') in ('author', 'creator')
+        semantic = node.get('rel') == 'author' or node.get('itemprop') in ('author', 'creator') or node.get('property') == 'schema:author'
         if not semantic and not re.search(r'(?:^|[ _-])(?:byline|author-name|author)(?:$|[ _-])', marker, re.I):
             continue
         if not eligible(node):
             continue
-        named = node.xpath('.//*[@itemprop="name"]')
+        named = node.xpath('.//*[@itemprop="name" or @property="schema:name"]')
         value = _text(named[0] if named else node)
         if len(value) <= 160 and len(value.split()) <= 16:
             name = _author_names(value)
             if name:
-                return name
+                names.append(name)
+    if names:
+        return _author_names(names)
     # Plain "By ..." headings and short opening paragraphs on older pages.
     for node in root.xpath('.//h1|.//h2|.//h3|.//p')[:12]:
         value = _text(node)
         if eligible(node) and len(value) <= 120 and re.match(r'^(?:written\s+by|by|author:)\s+\S', value, re.I):
             return _author_names(value)
-    for node in root.xpath('.//p')[:12]:
+    for node in root.xpath('.//p|.//pre')[:12]:
         if not eligible(node):
             continue
-        value = _text(node)[:250]
-        attribution = re.search(r"\b(?:lectures?\s+(?:given|delivered)\s+by|(?:book|essay|article)\s+(?:written\s+)?by)\s+([A-ZÀ-ÖØ-Þ][\w’'.-]*(?:\s+(?:[A-ZÀ-ÖØ-Þ][\w’'.-]*|von|van|de|del|da)){1,5})(?=\s+(?:at|in|on|was|is|published)\b|[,.;]|$)", value)
+        value = _text(node)[:1800] if node.tag == 'pre' else _text(node)[:250]
+        attribution = re.search(r"\b(?i:lectures?\s+(?:given|delivered)\s+by|(?:book|essay|article|research|report)\s+(?:written\s+)?by)\s+([A-ZÀ-ÖØ-Þ][\w’'.-]*(?:\s+(?:[A-ZÀ-ÖØ-Þ][\w’'.-]*|von|van|de|del|da)){1,5})(?=\s+(?:at|in|on|was|is|published)\b|[,.;]|$)", value)
         if attribution:
             return _author_names(attribution.group(1))
-    return ''
+    # A closing writer biography corroborated by the opening deck is a credit,
+    # unlike an isolated person mentioned in the middle of the article.
+    paragraphs = [node for node in root.xpath('.//p') if eligible(node)]
+    opening = ' '.join(_text(node) for node in paragraphs[:3])[:1500]
+    for node in paragraphs[-3:]:
+        value = _text(node)
+        bio = re.match(r"^([A-ZÀ-ÖØ-Þ][\w’'.-]*(?:\s+(?:[A-ZÀ-ÖØ-Þ][\w’'.-]*|van|von|de)){1,5}) is (?:the |an? )?author of\b", value)
+        if bio and re.search(r'\b' + re.escape(bio.group(1)) + r'\b', opening):
+            return _author_names(bio.group(1))
+    return _opening_author(root, eligible)
 
 
 def analyze_html(html, url, pagination_base=None):
@@ -321,6 +394,16 @@ def analyze_html(html, url, pagination_base=None):
                   visible_document_pages=0, preview_ended=False,
                   article_html=None, document_text_html=None, structured_text_html=None,
                   access_restricted=False)
+    result['display_title'] = ''
+    title_key = _normalized(title)
+    for node in tree.xpath('//h1|//b|//strong|//font'):
+        if _hidden(node) or _related_link(node) or node.xpath('ancestor::nav'):
+            continue
+        value = _text(node)
+        key = _normalized(value)
+        if key and (key == title_key or (node.tag == 'h1' and len(key) >= 12 and title_key.startswith(key))):
+            result['display_title'] = value
+            break
     # Retain all published description variants for quality comparison.
     result["descriptions"] = list(dict.fromkeys(metadata[k] for k in ("description", "og:description", "twitter:description") if metadata.get(k)))
     title_variants = [title] + [metadata.get(k, "") for k in ("og:title", "twitter:title")] + titles

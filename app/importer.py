@@ -51,9 +51,11 @@ def _extract(data, url, pagination_base=None):
             book = extract_html(content, url)
         except ArticleError:
             continue
-        if not book.get('title') or book['title'] in ('Web article', 'Pasted article'):
+        if meta.get('display_title'):
+            book['title'] = meta['display_title']
+        elif not book.get('title') or book['title'] in ('Web article', 'Pasted article'):
             book['title'] = _title(meta.get('title')) or book['title']
-        if not book.get('author') and meta.get('author'):
+        if meta.get('author'):
             book['author'] = meta['author']
         report = quality_report(book, data, url)
         if report['status'] == 'usable':

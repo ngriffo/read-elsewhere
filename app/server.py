@@ -21,11 +21,12 @@ from engine import extract_book, ocr_status
 from epub import make_epub, filename
 from importer import import_url, SourceChoiceRequired
 from mail_delivery import get_preferences, save_preferences, deliver, DeliveryError, mail_accounts
+from text_blocks import normalize_blocks
 from covers import ensure_cover, store_cover, cover_path, MAX_COVER_BYTES
 from source_fetch import fetch_resource
 
 ROOT = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
-VERSION = '1.3.3'
+VERSION = '1.4.0'
 SAMPLE_URL = 'http://www.lynchnet.com/lh/lhpremiere.html'
 MAX_UPLOAD = 100 * 1024 * 1024
 # MuPDF has process-global state: keep all PDF work on one dedicated worker.
@@ -100,6 +101,7 @@ class App:
                         book['title'] = Path(source).stem
                 else:
                     book = import_url(source, directory, self.convert_pdf, options or {}, progress, original_url)
+                normalize_blocks(book)
                 if sample:
                     book.update(title='David Lynch Keeps His Head', author='David Foster Wallace')
                 book['id'] = job_id
@@ -175,11 +177,12 @@ class App:
                     if kind not in ('paragraph', 'heading', 'list', 'quote'):
                         raise ValueError('Invalid paragraph type.')
                     text = incoming.get('text', block.get('text', ''))
-                    if not isinstance(text, str) or len(text) > 100000:
-                        raise ValueError('A paragraph is too long.')
+                    if not isinstance(text, str):
+                        raise ValueError('The edited text is invalid. Reopen Edit text and paste plain text.')
                     block.update(kind=kind, text=text, level=max(1, min(3, int(incoming.get('level') or 1))))
                 blocks.append(block)
             book['blocks'] = blocks
+        normalize_blocks(book)
         pages = edits.get('facsimile_pages', [])
         if not isinstance(pages, list) or any(type(p) is not int or p < 1 or p > book['page_count'] for p in pages):
             raise ValueError('Invalid original-page selection.')
