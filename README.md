@@ -19,7 +19,8 @@
 
   01. Download and unzip. Move the app to Applications.
   02. Double-click Read Elsewhere.app.
-  03. If blocked, click Done (or Cancel), not Move to Trash.
+  03. "Apple could not verify" is expected: this free app
+      is not notarized. Click Done (or Cancel), not Trash.
   04. Open System Settings &gt; Privacy &amp; Security.
       Scroll to Security. Click Open Anyway for this app.
   05. Authenticate if asked, then click Open.
@@ -27,7 +28,8 @@
   Older macOS: System Preferences &gt; Security &amp; Privacy
   &gt; General &gt; Open Anyway.
 
-  After that, open it normally. No Terminal needed.
+  Open Anyway appears after the first blocked launch.
+  After that, open this copy normally. No Terminal needed.
   <a href="https://support.apple.com/en-us/102445">[ APPLE'S INSTRUCTIONS ]</a>
 
   USE ....................................................
