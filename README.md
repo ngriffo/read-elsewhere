@@ -11,7 +11,12 @@
 
 </pre>
 
-![Read Elsewhere showing the sample article, cover editor, and EPUB and Kindle controls](docs/screenshot.jpg)
+![Read Elsewhere’s blank main page](docs/home.jpg)
+
+<p>
+  <a href="docs/screenshot.jpg"><img src="docs/screenshot.jpg" width="49%" alt="An article image behind the generated Futura title and author"></a>
+  <a href="docs/alice.jpg"><img src="docs/alice.jpg" width="49%" alt="Alice's Adventures in Wonderland with its original cover and opening chapter"></a>
+</p>
 
 <pre>
   --------------------------------------------------------
