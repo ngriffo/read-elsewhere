@@ -19,7 +19,7 @@ jobs:
       - name: Test
         run: |
           .venv/bin/python -m pip install pytest
-          .venv/bin/python -m pytest tests/test_app.py tests/test_cover_images.py tests/test_epub_covers.py tests/test_mail_delivery.py -q
+          .venv/bin/python -m pytest tests/test_app.py tests/test_cover_images.py tests/test_epub_covers.py tests/test_mail_delivery.py tests/test_author_detection.py tests/test_importer.py tests/test_extraction_quality.py tests/test_article_images.py -q
           .venv/bin/python macos/check_bundle.py "../Read Elsewhere.app" x86_64
           cp "../Read Elsewhere-macOS.zip" Read.Elsewhere-Intel-macOS.zip
       - name: Upload Intel download

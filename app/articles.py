@@ -149,7 +149,8 @@ def extract_html(html, url: str = "") -> dict:
     # Trafilatura can discard prose after an inline <img>. Split image-bearing
     # paragraphs into ordered text/image paragraphs before readability extraction.
     try:
-        document = html_parser.fromstring(html)
+        document = html_parser.fromstring(html, parser=html_parser.HTMLParser(
+            remove_comments=True, remove_pis=True, no_network=True))
     except (ValueError, etree.ParserError):
         raise ArticleError("No readable article was found on that page.") from None
     for paragraph in list(document.xpath('//p[.//img]')):

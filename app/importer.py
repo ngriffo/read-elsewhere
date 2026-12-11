@@ -472,6 +472,7 @@ def import_url(url, directory, pdf_converter, options=None, progress=None, origi
         if pieces:
             combined = deepcopy(pieces[0][1])
             combined['title'] = _title(meta.get('title')) or combined['title']
+            combined['author'] = meta.get('author') or combined.get('author', '')
             combined['blocks'] = []
             combined['warnings'] = []
             for chapter, part in pieces:

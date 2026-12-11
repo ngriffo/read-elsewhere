@@ -51,7 +51,7 @@ def _text(element):
 
 
 def _parse(value):
-    parser = lhtml.HTMLParser(encoding=None, recover=True, no_network=True)
+    parser = lhtml.HTMLParser(encoding=None, recover=True, no_network=True, remove_comments=True, remove_pis=True)
     try:
         if not value:
             return lhtml.fromstring("<html></html>", parser=parser)
@@ -234,6 +234,67 @@ def _jsonld_objects(value, restricted=False):
                 yield from _jsonld_objects(child, restricted)
 
 
+
+def _author_names(value, references=None):
+    """Read published author names, including JSON-LD arrays and @id references."""
+    if isinstance(value, list):
+        names = [_author_names(item, references) for item in value[:20]]
+        return ", ".join(dict.fromkeys(name for name in names if name))[:500]
+    if isinstance(value, dict):
+        if not value.get('name') and references and value.get('@id') in references:
+            value = references[value['@id']]
+        value = value.get('name') or ' '.join(str(value.get(k, '')) for k in ('givenName', 'familyName'))
+    if not isinstance(value, str):
+        return ''
+    value = re.sub(r"^\s*(?:written\s+by|author\s*:|by)\s+", '', value, flags=re.I)
+    value = _TITLE_RE.sub(' ', value).strip()
+    if not value or len(value) > 500 or re.search(r'https?://|www\.|@|<|>', value):
+        return ''
+    return value
+
+
+def _visible_author(tree, document_host=False):
+    # Hosted document accounts generally identify the uploader, not the writer.
+    if document_host:
+        return ''
+    roots = tree.xpath('//article[.//h1]') or tree.xpath('//main') or [tree]
+    root = roots[0]
+    def eligible(node):
+        for ancestor in [node, *node.iterancestors()]:
+            marker = ' '.join((ancestor.get('class', ''), ancestor.get('id', '')))
+            if ancestor.tag in ('aside', 'nav', 'footer') or re.search(r'comment|related|recommend|uploader', marker, re.I):
+                return False
+        return not _hidden(node)
+    candidates = root.xpath('.//*[@rel="author" or @itemprop="author" or @itemprop="creator"]')
+    candidates += root.xpath('.//*[@class or @id]')
+    for node in candidates:
+        marker = ' '.join((node.get('class', ''), node.get('id', '')))
+        semantic = node.get('rel') == 'author' or node.get('itemprop') in ('author', 'creator')
+        if not semantic and not re.search(r'(?:^|[ _-])(?:byline|author-name|author)(?:$|[ _-])', marker, re.I):
+            continue
+        if not eligible(node):
+            continue
+        named = node.xpath('.//*[@itemprop="name"]')
+        value = _text(named[0] if named else node)
+        if len(value) <= 160 and len(value.split()) <= 16:
+            name = _author_names(value)
+            if name:
+                return name
+    # Plain "By ..." headings and short opening paragraphs on older pages.
+    for node in root.xpath('.//h1|.//h2|.//h3|.//p')[:12]:
+        value = _text(node)
+        if eligible(node) and len(value) <= 120 and re.match(r'^(?:written\s+by|by|author:)\s+\S', value, re.I):
+            return _author_names(value)
+    for node in root.xpath('.//p')[:12]:
+        if not eligible(node):
+            continue
+        value = _text(node)[:250]
+        attribution = re.search(r"\b(?:lectures?\s+(?:given|delivered)\s+by|(?:book|essay|article)\s+(?:written\s+)?by)\s+([A-ZÀ-ÖØ-Þ][\w’'.-]*(?:\s+(?:[A-ZÀ-ÖØ-Þ][\w’'.-]*|von|van|de|del|da)){1,5})(?=\s+(?:at|in|on|was|is|published)\b|[,.;]|$)", value)
+        if attribution:
+            return _author_names(attribution.group(1))
+    return ''
+
+
 def analyze_html(html, url, pagination_base=None):
     """Return bounded format/reader/chapter candidates and public body fragments.
 
@@ -251,7 +312,10 @@ def analyze_html(html, url, pagination_base=None):
     titles = tree.xpath("//title/text()")
     title = metadata.get("og:title") or metadata.get("twitter:title") or (titles[0].strip() if titles else "")
     description = metadata.get("description") or metadata.get("og:description") or metadata.get("twitter:description") or ""
-    result = dict(title=title, author=metadata.get("author", ""), description=description,
+    author_values = [m.get("content", "") for m in tree.xpath("//meta[@content]")
+                     if (m.get("name") or m.get("property") or m.get("itemprop") or "").lower()
+                     in ("author", "citation_author", "dc.creator", "dcterms.creator", "dc:creator", "parsely-author", "article:author", "byl")]
+    result = dict(title=title, author=_author_names(author_values), description=description,
                   canonical_url=None, pdf_links=[], epub_links=[], reader_links=[], chapter_links=[], pagination_links=[],
                   document_host=_is_document_host(url), document_page_count=None,
                   visible_document_pages=0, preview_ended=False,
@@ -349,7 +413,9 @@ def analyze_html(html, url, pagination_base=None):
             structured = json.loads(raw)
         except (ValueError, TypeError):
             continue
-        for item, restricted in _jsonld_objects(structured):
+        objects = list(_jsonld_objects(structured))
+        references = {item["@id"]: item for item, _ in objects if isinstance(item.get("@id"), str)}
+        for item, restricted in objects:
             types = item.get("@type", [])
             types = [types] if isinstance(types, str) else types if isinstance(types, list) else []
             article_type = any(str(t).rsplit("/", 1)[-1] in ("Article", "NewsArticle", "BlogPosting", "ScholarlyArticle", "TechArticle", "Report") for t in types)
@@ -359,12 +425,12 @@ def analyze_html(html, url, pagination_base=None):
                 body = item["articleBody"].strip()
                 if len(_words(body)) >= 20:
                     structured_bodies.append(body)
-            if not result["author"] and article_type:
-                author = item.get("author")
-                if isinstance(author, dict):
-                    result["author"] = str(author.get("name", ""))[:500]
-                elif isinstance(author, str):
-                    result["author"] = author[:500]
+            author_type = article_type or any(str(t).rsplit('/', 1)[-1] in ('Book', 'Chapter') for t in types)
+            # Ignore authors attached to a different story in a recommendation list.
+            item_title = item.get('headline') or item.get('name')
+            title_matches = not item_title or any(_normalized(item_title) in _normalized(v) or _normalized(v) in _normalized(item_title) for v in result['titles'] if v)
+            if not result["author"] and author_type and title_matches:
+                result["author"] = _author_names(item.get('author') or item.get('creator'), references)
             if item.get("numberOfPages") is not None:
                 declared_counts.append(item["numberOfPages"])
     for key in ("numberofpages", "citation_num_pages", "document:pages", "og:page_count", "pagecount", "page_count"):
@@ -377,6 +443,9 @@ def analyze_html(html, url, pagination_base=None):
     if structured_bodies and not result["access_restricted"]:
         body = max(structured_bodies, key=len)
         result["structured_text_html"] = "<article>" + "".join("<p>%s</p>" % escape(p.strip()) for p in re.split(r"\n\s*\n", body) if p.strip()) + "</article>"
+
+    if not result["author"]:
+        result["author"] = _visible_author(tree, result["document_host"])
 
     public_nodes = []
     text_layers = []
