@@ -65,8 +65,9 @@ ACCOUNTS_SCRIPT = '''tell application "Mail"
     set addresses to ""
     repeat with mailAccount in accounts
         if enabled of mailAccount then
-            repeat with accountAddress in email addresses of mailAccount
-                set addresses to addresses & (accountAddress as text) & linefeed
+            set accountAddresses to get email addresses of mailAccount
+            repeat with accountAddress in accountAddresses
+                set addresses to addresses & ((contents of accountAddress) as text) & linefeed
             end repeat
         end if
     end repeat
@@ -87,7 +88,7 @@ def mail_accounts():
     if result.returncode:
         if '-1743' in (result.stderr or ''):
             raise DeliveryError('Allow this app to control Mail in System Settings → Privacy & Security → Automation, then connect again.')
-        raise DeliveryError('Could not read Mail accounts. Open Apple Mail and finish account setup, then connect again.')
+        raise DeliveryError('Could not read Mail accounts: ' + (result.stderr or 'Unknown Mail error').strip()[:300])
     addresses = list(dict.fromkeys(value.strip() for value in result.stdout.splitlines()
                                   if re.fullmatch(r'[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+', value.strip())))
     if not addresses:

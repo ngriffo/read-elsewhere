@@ -256,3 +256,50 @@ def test_demo_endpoint_never_enables_auto_send(monkeypatch):
     server.Handler(sock, ('127.0.0.1', 1234), SimpleNamespace(server_port=8768, app=app))
     assert b'202 Accepted' in sock.output.getvalue()
     assert app.job.call_args.kwargs.get('send_on_ready', False) is False
+
+
+@pytest.mark.parametrize('suffix', ['', '/page/n3/mode/2up'])
+def test_archive_public_download_uses_metadata_not_viewer(monkeypatch, tmp_path, suffix):
+    url = 'https://archive.org/details/testbook' + suffix
+    data = {'metadata': {'title': 'The complete book', 'creator': ['One Writer', 'Two Writer']},
+            'files': [{'name': 'private.epub', 'format': 'EPUB', 'private': 'true'},
+                      {'name': 'book text.txt', 'format': 'DjVuTXT'}]}
+    calls = []
+    def fetch(target, **kwargs):
+        calls.append(target)
+        if '/metadata/' in target:
+            return resource(target, json.dumps(data).encode(), 'json')
+        assert target == 'https://archive.org/download/testbook/book%20text.txt'
+        return resource(target, WORDS.encode(), 'text', 'book.txt')
+    monkeypatch.setattr(importer, 'fetch_resource', fetch)
+    result = importer.import_url(url, tmp_path, MagicMock())
+    assert result['title'] == 'The complete book'
+    assert result['author'] == 'One Writer, Two Writer'
+    assert result['requested_url'] == url
+    assert len(calls) == 2
+
+
+@pytest.mark.parametrize('has_alternative', [False, True])
+def test_archive_restricted_never_downloads_or_imports_preview(monkeypatch, tmp_path, has_alternative):
+    url = 'https://archive.org/details/testbook/page/n3/mode/2up'
+    data = {'metadata': {'title': 'The Celts', 'creator': 'Jean Markale', 'access-restricted-item': 'true'},
+            'files': [{'name': 'book.pdf', 'format': 'Text PDF'}]}
+    fetch = MagicMock(return_value=resource(url, json.dumps(data).encode(), 'json'))
+    monkeypatch.setattr(importer, 'fetch_resource', fetch)
+    choices = [{'url': 'https://example.org/book', 'title': 'The Celts'}] if has_alternative else []
+    search = MagicMock(return_value=choices)
+    monkeypatch.setattr(importer, 'discover_public_sources', search)
+    expected = importer.SourceChoiceRequired if has_alternative else ArticleError
+    with pytest.raises(expected, match='restricted') as error:
+        importer.import_url(url, tmp_path, MagicMock())
+    assert fetch.call_count == 1
+    search.assert_called_once_with('The Celts', 'Jean Markale', limit=5)
+    if has_alternative:
+        assert error.value.candidates == choices
+    browser_reader.render_page.assert_not_called()
+
+
+def test_archive_missing_metadata_does_not_import_description(monkeypatch, tmp_path):
+    monkeypatch.setattr(importer, 'fetch_resource', lambda url, **kw: resource(url, b'{}', 'json'))
+    with pytest.raises(ArticleError, match='preview was not imported'):
+        importer.import_url('https://archive.org/details/testbook', tmp_path, MagicMock())

@@ -332,7 +332,7 @@ function applySettings(data){
   setMailSender(value.mail_sender||'');
   $('mail-password').value='';$('mail-password').placeholder=value.password_saved?'Leave blank to keep saved password':'';$('password-note').textContent=value.password_saved?(value.password_storage==='keychain'?'Saved in macOS Keychain.':'Saved for this session only.'):'Stored in macOS Keychain when available.';updateSettingsFields();updateImportActions();
 }
-async function openSettings(message=''){$('settings-error').hidden=!message;$('settings-error').textContent=message;if(!$('settings-dialog').open)$('settings-dialog').showModal();try{applySettings(await refreshSettings());}catch(error){$('settings-error').hidden=false;$('settings-error').textContent=error.message;}}
+async function openSettings(message=''){$('settings-error').hidden=!message;$('settings-error').textContent=message;if(!$('settings-dialog').open)$('settings-dialog').showModal();try{applySettings(await refreshSettings());if($('delivery-method').value==='apple_mail')await refreshMailAccounts();}catch(error){$('settings-error').hidden=false;$('settings-error').textContent=error.message;}}
 $('settings-form').addEventListener('submit',async event=>{
   event.preventDefault();const button=$('save-settings');if(button.disabled)return;
   const config={method:$('delivery-method').value,kindle_address:$('kindle-address').value.trim(),auto_send:false,mail_sender:$('apple-mail-sender').value};
@@ -390,22 +390,24 @@ function setMailSender(address){
   if(address&&![...select.options].some(option=>option.value===address)){
     const option=document.createElement('option');option.value=address;option.textContent=address;select.append(option);
   }
-  select.value=address;select.hidden=!select.options.length;
+  select.value=address;select.hidden=false;
   $('approved-sender').textContent=address||'your sending address';
 }
 $('apple-mail-sender').addEventListener('change',()=>{
   $('approved-sender').textContent=$('apple-mail-sender').value||'your sending address';
 });
-$('connect-mail').addEventListener('click',async()=>{
+async function refreshMailAccounts(){
   const button=$('connect-mail'),status=$('mail-connect-status');button.disabled=true;status.textContent='Connecting… Allow access to Mail if macOS asks.';
   try{
     const result=await(await request('/api/mail-accounts',{method:'POST'})).json();
     const previous=$('apple-mail-sender').value;$('apple-mail-sender').replaceChildren();
+    const automatic=document.createElement('option');automatic.value='';automatic.textContent='Apple Mail default';$('apple-mail-sender').append(automatic);
     for(const address of result.addresses){const option=document.createElement('option');option.value=address;option.textContent=address;$('apple-mail-sender').append(option);}
-    setMailSender(result.addresses.includes(previous)?previous:result.addresses[0]);
-    status.textContent='Connected. Choose the address Amazon should accept.';
+    setMailSender(previous);
+    status.textContent='Choose an account, then save. Use an address approved by Amazon.';
   }catch(error){status.textContent=error.message;}finally{button.disabled=false;}
-});
+}
+$('connect-mail').addEventListener('click',refreshMailAccounts);
 let setupTest=null;
 async function sendSetupTest(){
   const message=$('settings-error');message.hidden=false;message.textContent='Preparing a test reading copy…';

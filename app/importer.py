@@ -2,10 +2,11 @@
 from copy import deepcopy
 from html import escape
 import io
+import json
 from pathlib import Path
 import posixpath
 import re
-from urllib.parse import urlsplit, urljoin
+from urllib.parse import urlsplit, urljoin, quote
 import xml.etree.ElementTree as ET
 import zipfile
 import hashlib
@@ -410,6 +411,63 @@ def import_url(url, directory, pdf_converter, options=None, progress=None, origi
             raise ArticleError('No additional readable source was found.')
         visited.add(target)
         return fetch_resource(target)
+
+    # Archive reader URLs describe an item, not the whole text shown in its viewer.
+    parsed = urlsplit(url)
+    archive_match = re.match(r'^/(?:details|stream)/([A-Za-z0-9_.-]+)(?:/|$)', parsed.path)
+    if parsed.hostname in ('archive.org', 'www.archive.org') and archive_match:
+        identifier = archive_match.group(1)
+        stage('Checking Archive.org downloads')
+        try:
+            response = fetch_resource('https://archive.org/metadata/' + identifier,
+                                      max_bytes=8 * 1024 * 1024, accept='application/json')
+            item = json.loads(response['data'])
+            metadata = item.get('metadata', {})
+            if not isinstance(metadata, dict) or not metadata:
+                raise ValueError('Missing item metadata')
+        except (ArticleError, ValueError, TypeError, AttributeError):
+            raise ArticleError('Could not check this Archive.org book’s downloads. Try again later; its preview was not imported as the full book.') from None
+        def text_value(value):
+            if isinstance(value, list):
+                return ', '.join(str(part) for part in value if isinstance(part, str))
+            return str(value or '')
+        title = text_value(metadata.get('title')) or identifier
+        author = text_value(metadata.get('creator'))
+        restricted = str(metadata.get('access-restricted-item', '')).lower() == 'true'
+        formats = {'EPUB': 0, 'Text PDF': 1, 'PDF': 2, 'DjVuTXT': 3}
+        files = item.get('files', [])
+        if not isinstance(files, list):
+            files = []
+        candidates = [f for f in files if isinstance(f, dict) and f.get('format') in formats
+                      and isinstance(f.get('name'), str) and f['name']
+                      and str(f.get('private', '')).lower() not in ('true', '1')]
+        candidates.sort(key=lambda f: formats[f['format']])
+        if not restricted:
+            for candidate in candidates[:4]:
+                target = 'https://archive.org/download/' + identifier + '/' + quote(candidate['name'], safe='')
+                stage('Opening public Archive.org download')
+                try:
+                    response = fetch(target)
+                    if response['kind'] not in ('epub', 'pdf', 'text', 'txt'):
+                        continue
+                    result = from_resource(response)
+                    if result:
+                        result['title'] = title
+                        result['author'] = author or result.get('author', '')
+                        return result
+                except ArticleError:
+                    continue
+        reason = ('This Archive.org book is restricted. Its preview is not the complete book. '
+                  'Borrow or read it on Archive.org if available, or choose another public copy.' if restricted else
+                  'No complete public EPUB, PDF, or text download could be read from this Archive.org item. Its preview was not imported.')
+        stage('Finding public reading copies')
+        choices = discover_public_sources(title, author, limit=5)
+        choices = [c for c in choices if c['url'] != requested and not (
+            urlsplit(c['url']).hostname in ('archive.org', 'www.archive.org') and
+            re.match(r'^/(?:details|stream|download)/' + re.escape(identifier) + r'(?:/|$)', urlsplit(c['url']).path))]
+        if choices:
+            raise SourceChoiceRequired(title, reason, requested, choices)
+        raise ArticleError(reason + ' No matching public reading copy was found. You can also import a complete, unrestricted file you already have.')
 
     stage('Opening source')
     initial_error = ''

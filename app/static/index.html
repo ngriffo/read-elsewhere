@@ -97,9 +97,9 @@
       <label for="kindle-address">1. Kindle email</label><input id="kindle-address" type="email" required placeholder="you@kindle.com" autocomplete="off">
       <p class="field-help"><a href="https://www.amazon.com/mycd" target="_blank" rel="noopener noreferrer">Find your Kindle address</a> under Preferences → Personal Document Settings.</p>
       <div id="apple-mail-setup" class="mail-setup">
-        <label for="apple-mail-sender">2. Send from Apple Mail</label>
-        <button id="connect-mail" class="button" type="button">Connect Apple Mail</button>
-        <select id="apple-mail-sender" aria-label="Apple Mail sending address" hidden></select>
+        <label for="apple-mail-sender">2. Send from</label>
+        <button id="connect-mail" class="button" type="button">Refresh accounts</button>
+        <select id="apple-mail-sender" aria-label="Apple Mail sending address"><option value="">Apple Mail default</option></select>
         <p id="mail-connect-status" class="field-help" role="status">Uses an account already in Mail. No password needed here.</p>
         <p class="field-help">3. Add <strong id="approved-sender">your sending address</strong> to <a href="https://www.amazon.com/mycd" target="_blank" rel="noopener noreferrer">Amazon’s Approved Personal Document E-mail List</a> under Preferences → Personal Document Settings. Required once: Amazon blocks unapproved senders.</p>
         <p class="field-help">After sending, check email for Amazon’s “Verify your Send to Kindle document request”. Click Verify Request if asked; delivery waits for verification.</p>
