@@ -178,3 +178,28 @@ def test_custom_image_author_footer_updates_without_stacking(tmp_path):
     assert cleared == original
     published = {**original, 'source': 'web'}
     assert ensure_cover({'cover': published, 'author': 'Name'}, tmp_path) == published
+
+
+def test_background_cover_keeps_text_and_updates_metadata(app_book):
+    app, entry = app_book
+    (entry['assets'] / 'article.png').write_bytes(png('black'))
+    block = {'id': 'photo', 'kind': 'image', 'asset': 'article.png', 'page': 1}
+    entry['book']['blocks'].append(block)
+    path = '/api/books/' + entry['book']['id'] + '/cover'
+    headers = {'Content-Type': 'application/json', 'X-ReadElsewhere': '1'}
+    status, data = request(app, 'POST', path, json.dumps({'asset': 'article.png', 'background': True}).encode(), headers)
+    assert status == 200
+    selected = json.loads(data)['cover']
+    assert selected['source'] == 'generated' and selected['background_asset']
+    assert block in entry['book']['blocks']
+    with Image.open(cover_path(selected, entry['assets'])) as picture:
+        assert picture.size == COVER_SIZE
+        assert all(125 <= channel <= 129 for channel in picture.getpixel((0, 0)))
+        assert picture.crop((180, 270, 1420, 1740)).convert('L').getextrema()[0] < 20
+    edited = ensure_cover({**entry['book'], 'title': 'Changed title', 'author': 'New author'}, entry['assets'])
+    assert edited['background_asset'] == selected['background_asset']
+    assert edited['asset'] != selected['asset']
+    with Image.open(cover_path(edited, entry['assets'])) as picture:
+        assert picture.crop((180, 2070, 1380, 2342)).convert('L').getextrema()[0] < 20
+    reset = app.set_cover(entry, reset=True)
+    assert not reset.get('background_asset')

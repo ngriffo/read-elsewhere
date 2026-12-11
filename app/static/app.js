@@ -254,9 +254,9 @@ function openImageMenu(block,image,x,y){
   menu.style.top=Math.max(8,Math.min(y,window.innerHeight-menu.offsetHeight-8))+'px';
   $('image-use-cover').focus();
 }
-async function usePreviewImage(selection){
+async function usePreviewImage(selection,background=false){
   if(!selection||state.book?.id!==selection.bookID||state.generation!==selection.generation)return false;
-  return changeCover({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({asset:selection.asset})});
+  return changeCover({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({asset:selection.asset,background})});
 }
 
 function renderReader(){
@@ -457,3 +457,5 @@ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('image-m
 window.addEventListener('scroll',closeImageMenu,true);
 window.addEventListener('resize',closeImageMenu);
 window.addEventListener('blur',closeImageMenu);
+
+$('image-use-background').addEventListener('click',async()=>{const selection=imageMenuSelection;closeImageMenu();await usePreviewImage(selection,true);selection?.image.focus();});

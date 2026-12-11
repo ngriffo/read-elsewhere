@@ -30,7 +30,7 @@ const sandbox={document:{getElementById:el,createElement:tag=>new Element(tag),c
 vm.createContext(sandbox);
 const source=fs.readFileSync(process.argv[1],'utf8');
 vm.runInContext(source.slice(0,source.indexOf("$('settings-form').addEventListener"))+
-  '\nglobalThis.api={state,pasteCoverEvent,pasteCover,chooseCoverFile,changeCover,resetCover,refreshCoverPreview,scheduleCoverPreview,resetCoverState,searchCovers,renderCoverCandidates,openCoverSearch,loadBook,sendKindle,exportBook};',sandbox);
+  '\nglobalThis.api={state,usePreviewImage,pasteCoverEvent,pasteCover,chooseCoverFile,changeCover,resetCover,refreshCoverPreview,scheduleCoverPreview,resetCoverState,searchCovers,renderCoverCandidates,openCoverSearch,loadBook,sendKindle,exportBook};',sandbox);
 const a=sandbox.api,state=a.state;
 const response=value=>({ok:true,json:async()=>value});
 const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return{promise,resolve};};
@@ -102,6 +102,15 @@ const cases={
     const calls=[];sandbox.fetch=async(url)=>{calls.push(url);return response({candidates:[]});};a.loadBook(book('alpha'));assert.equal(calls.length,0);assert.match(el('cover-preview').src,/\/api\/books\/alpha\/cover\?/);
     a.openCoverSearch();await Promise.resolve();await Promise.resolve();await Promise.resolve();assert.equal(calls.length,1);assert.match(calls[0],/\/cover-search\?/);assert.equal(el('cover-dialog').open,true);
   },
+  async preview_background_selection(){
+    prepare('alpha');let payload;
+    sandbox.fetch=async(url,options)=>{payload=JSON.parse(options.body);return response({cover:{source:'generated',asset:'composed.jpg',background_asset:'image.jpg'}});};
+    const selection={asset:'article.png',bookID:'alpha',generation:state.generation};
+    assert.equal(await a.usePreviewImage(selection,true),true);
+    assert.equal(payload.background,true);assert.equal(payload.asset,'article.png');
+    assert.equal(state.book.cover.background_asset,'image.jpg');
+    state.generation++;assert.equal(await a.usePreviewImage(selection,true),false);
+  },
   async sending_and_export_wait_for_cover_update(){
     prepare('alpha');state.coverBusy=true;let called=false;sandbox.fetch=async()=>{called=true;throw new Error('Should wait');};await a.sendKindle();await a.exportBook();assert.equal(called,false);
   }
@@ -115,7 +124,7 @@ const cases={
     'paste_image_and_ignore_text', 'upload_validation', 'abandoned_upload', 'reset_and_duplicate_click',
     'metadata_debounce_and_preview_errors', 'search_ignores_stale_responses',
     'candidate_selection_and_source_links', 'lookup_only_after_find_click',
-    'sending_and_export_wait_for_cover_update',
+    'sending_and_export_wait_for_cover_update', 'preview_background_selection',
 ])
 def test_cover_ui_async_contract(case):
     script = Path(__file__).resolve().parents[1] / 'app' / 'static' / 'app.js'

@@ -109,16 +109,24 @@ def _lines(text, draw, font, width):
     return lines
 
 
-def generated_cover(title, author, assets):
+def generated_cover(title, author, assets, background_asset=None):
     title, author = _clean(title, 'Untitled'), _clean(author)
-    key = hashlib.sha256(('read-elsewhere-cover-futura-v3\0' + title + '\0' + author).encode()).hexdigest()[:24]
+    key = hashlib.sha256(('read-elsewhere-cover-futura-v3\0' + title + '\0' + author + '\0' + (background_asset or '')).encode()).hexdigest()[:24]
     cover = {'asset': 'cover-title-' + key + '.jpg', 'source': 'generated', 'title': title, 'author': author}
     assets = Path(assets)
     assets.mkdir(parents=True, exist_ok=True)
     path = assets / cover['asset']
+    background_path = None
+    if background_asset:
+        background_path = cover_path({'asset': background_asset}, assets)
+        cover['background_asset'] = background_asset
     if path.is_file():
         return cover
     picture = Image.new('RGB', COVER_SIZE, 'white')
+    if background_path:
+        with Image.open(background_path) as source:
+            background = ImageOps.fit(source.convert('RGB'), COVER_SIZE, Image.Resampling.LANCZOS)
+        picture = Image.blend(picture, background, 0.5)
     draw = ImageDraw.Draw(picture)
     display_title = title.upper()
     for size in range(300, 31, -4):
@@ -191,4 +199,5 @@ def ensure_cover(book, assets):
         if cover.get('source') == 'upload':
             return image_cover_with_author(cover, book.get('author'), assets)
         return dict(cover)
-    return generated_cover(book.get('title'), book.get('author'), assets)
+    return generated_cover(book.get('title'), book.get('author'), assets,
+                           (cover or {}).get('background_asset'))

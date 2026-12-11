@@ -264,7 +264,7 @@ class App:
                 candidate['cover'] = cover
         return candidate['cover']
 
-    def set_cover(self, entry, data=None, candidate_id=None, reset=False, asset=None):
+    def set_cover(self, entry, data=None, candidate_id=None, reset=False, asset=None, background=False):
         selected = self.cover_candidate(entry, candidate_id) if candidate_id else None
         with entry['export_lock']:
             with self.lock:
@@ -280,6 +280,9 @@ class App:
                     if path.parent != entry['assets'].resolve() or not path.is_file() or path.stat().st_size > MAX_COVER_BYTES:
                         raise ValueError('This image cannot be used as a cover.')
                     selected = store_cover(path.read_bytes(), entry['assets'])
+                    if background:
+                        selected = ensure_cover({**entry['book'], 'cover': {
+                            'source': 'generated', 'background_asset': selected['asset']}}, entry['assets'])
                 if reset:
                     selected = deepcopy(entry.get('default_cover'))
                     selected = ensure_cover({**entry['book'], 'cover': selected}, entry['assets'])
@@ -474,7 +477,8 @@ class Handler(BaseHTTPRequestHandler):
                     if self.headers.get_content_type() == 'application/json':
                         selection = self.json_body()
                         if 'asset' in selection:
-                            cover = self.app.set_cover(entry, asset=selection['asset'])
+                            cover = self.app.set_cover(entry, asset=selection['asset'],
+                                                       background=selection.get('background') is True)
                         else:
                             candidate_id = selection.get('candidate_id')
                             if not isinstance(candidate_id, str) or not candidate_id:
