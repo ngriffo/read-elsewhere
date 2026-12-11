@@ -324,7 +324,7 @@ function updateSettingsFields(){
   for(const id of ['mail-sender','mail-host','mail-port','mail-username'])$(id).required=smtp;
   $('mail-password').required=smtp&&!state.settings.password_saved;
   $('mail-method-note').replaceChildren(document.createTextNode(smtp?'Add your sending address to ':'Uses your Apple Mail account. Add its sending address to '));
-  const link=document.createElement('a');link.href='https://www.amazon.com/mycd';link.target='_blank';link.rel='noopener noreferrer';link.textContent='Amazon’s approved senders';$('mail-method-note').append(link,document.createTextNode(' once.'));
+  const link=document.createElement('a');link.href='https://www.amazon.com/mycd';link.target='_blank';link.rel='noopener noreferrer';link.textContent='Amazon’s Approved Personal Document E-mail List';$('mail-method-note').append(link,document.createTextNode(' under Preferences → Personal Document Settings. Required once: Amazon blocks unapproved senders. After approving, send again.'));
 }
 function applySettings(data){
   const value=data.settings||data;state.settings=value;$('kindle-address').value=value.kindle_address||'';$('delivery-method').value=value.method==='smtp'?'smtp':'apple_mail';

@@ -101,9 +101,9 @@
         <button id="connect-mail" class="button" type="button">Connect Apple Mail</button>
         <select id="apple-mail-sender" aria-label="Apple Mail sending address" hidden></select>
         <p id="mail-connect-status" class="field-help" role="status">Uses an account already in Mail. No password needed here.</p>
-        <p class="field-help">3. Add <strong id="approved-sender">your sending address</strong> to <a href="https://www.amazon.com/mycd" target="_blank" rel="noopener noreferrer">Amazon’s approved senders</a> under Personal Document Settings.</p>
+        <p class="field-help">3. Add <strong id="approved-sender">your sending address</strong> to <a href="https://www.amazon.com/mycd" target="_blank" rel="noopener noreferrer">Amazon’s Approved Personal Document E-mail List</a> under Preferences → Personal Document Settings. Required once: Amazon blocks unapproved senders.</p>
       </div>
-      <p id="mail-method-note" class="field-help">Uses your Apple Mail account. Add its sending address to <a href="https://www.amazon.com/mycd" target="_blank" rel="noopener noreferrer">Amazon’s approved senders</a> once.</p>
+      <p id="mail-method-note" class="field-help">Uses your Apple Mail account. Add its sending address to <a href="https://www.amazon.com/mycd" target="_blank" rel="noopener noreferrer">Amazon’s Approved Personal Document E-mail List</a> once. Amazon blocks unapproved senders; after approving, send again.</p>
       <details class="advanced mail-advanced"><summary>Advanced</summary><div class="advanced-content"><label for="delivery-method">Send using</label><select id="delivery-method"><option value="apple_mail">Apple Mail</option><option value="smtp">SMTP</option></select>
         <div id="smtp-fields" class="settings-grid" hidden>
           <div class="full-width"><label for="mail-sender">Sending address</label><input id="mail-sender" type="email" autocomplete="email"></div>

@@ -37,15 +37,19 @@
 
   KINDLE SETUP ...........................................
 
-  Add your Kindle address. Connect Apple Mail.
-  Approve your sending address with Amazon.
+  01. Add your Kindle address. Connect Apple Mail.
+  02. On <a href="https://www.amazon.com/mycd">Amazon</a>, open Preferences &gt; Personal Document
+      Settings &gt; Approved Personal Document E-mail List.
+      Add your Apple Mail sending address (not @kindle.com).
+      Required once: Amazon blocks unapproved senders.
+  03. If you already sent a book, click Send again.
 
   COVERS .................................................
 
   Choose, paste, or find an image. Or right-click an
   article image and choose "Use as cover". Custom images
-  put the author at the bottom left of the cover page; edit the Author field to
-  change it, or clear the field for image only.
+  put the author at the bottom left of the cover page.
+  Edit the Author field, or clear it for image only.
 
   NOTES ..................................................
 

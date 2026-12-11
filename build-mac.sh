@@ -44,8 +44,8 @@ cat > "$READELSEWHERE_STAGING/Contents/Info.plist" <<'PLIST'
 <key>CFBundleDisplayName</key><string>Read Elsewhere</string>
 <key>CFBundleIconFile</key><string>ReadElsewhere</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.3.1</string>
-<key>CFBundleVersion</key><string>5</string>
+<key>CFBundleShortVersionString</key><string>1.3.2</string>
+<key>CFBundleVersion</key><string>6</string>
 <key>LSMinimumSystemVersion</key><string>11.3</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSAppleEventsUsageDescription</key><string>Read Elsewhere uses your configured Mail account to send reading copies to your Kindle when you request delivery.</string>
