@@ -35,7 +35,7 @@ cp -R "$READELSEWHERE_BUILD/dist/readelsewhere-server" "$READELSEWHERE_STAGING/C
   -F "$READELSEWHERE_BUILD/sparkle" -framework Sparkle -Xlinker -rpath -Xlinker @executable_path/../Frameworks \
   "$READELSEWHERE_SOURCE/macos/ReadElsewhereLauncher.swift" -o "$READELSEWHERE_STAGING/Contents/MacOS/readelsewhere"
 /usr/bin/xcrun swiftc -O -target "$(uname -m)-apple-macosx11.3" -module-cache-path "$READELSEWHERE_BUILD/swift-cache" "$READELSEWHERE_SOURCE/macos/MakeIcon.swift" -o "$READELSEWHERE_BUILD/native/make-icon"
-"$READELSEWHERE_BUILD/native/make-icon" "$READELSEWHERE_BUILD/ReadElsewhere.iconset"
+"$READELSEWHERE_BUILD/native/make-icon" "$READELSEWHERE_BUILD/ReadElsewhere.iconset" "$READELSEWHERE_SOURCE/macos/AppIcon.png"
 "$READELSEWHERE_PYTHON" "$READELSEWHERE_SOURCE/macos/make_icns.py" "$READELSEWHERE_BUILD/ReadElsewhere.iconset" "$READELSEWHERE_STAGING/Contents/Resources/ReadElsewhere.icns"
 cat > "$READELSEWHERE_STAGING/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>

@@ -159,3 +159,6 @@ main{min-height:calc(100vh - 70px);display:flex;flex-direction:column}
 .image-menu{position:fixed;z-index:50;padding:5px;background:var(--paper);border:1px solid var(--line);box-shadow:0 5px 20px #0002;min-width:150px}
 .image-menu button{display:block;width:100%;border:0;background:none;text-align:left;padding:9px 12px;font:13px var(--serif)}
 .image-menu button:hover,.image-menu button:focus{background:var(--ink);color:var(--paper);outline:none}
+
+/* Give source entry breathing room without a display title. */
+.welcome{padding-top:clamp(28px,7vh,72px)}

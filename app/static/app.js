@@ -366,7 +366,6 @@ $('theme-toggle').addEventListener('click',()=>setTheme(document.documentElement
 refreshSettings().catch(()=>updateImportActions());
 updateSettingsFields();
 
-$('home-link').addEventListener('click',event=>{event.preventDefault();reset();});
 
 $('enlarge-cover').addEventListener('click',()=>{
   const cover=$('cover-preview');

@@ -69,4 +69,4 @@ jobs:
           VERSION=$(python3 -c 'import json; print(json.load(open("macos/update_config.json"))["version"])')
           test "$GITHUB_REF_NAME" = "v$VERSION"
           python3 macos/publish_updates.py release --sparkle work/sparkle --verifier work/verify-update
-          gh release create "$GITHUB_REF_NAME" release/*.zip release/*.xml --verify-tag --title "Read Elsewhere $VERSION" --notes "Automatic updates, improved article metadata, and fixes for long documents and PDF text encoding."
+          gh release create "$GITHUB_REF_NAME" release/*.zip release/*.xml --verify-tag --title "Read Elsewhere $VERSION" --notes "Removed the large READ. heading and added the open-book app icon with a white background."
