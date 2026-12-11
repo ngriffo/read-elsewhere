@@ -1,40 +1,55 @@
-```text
+<pre>
   ____  _____    _    ____
  |  _ \| ____|  / \  |  _ \
  | |_) |  _|   / _ \ | | | |
- |  _ <| |___ / ___ \| |_| | _
+ |  _ &lt;| |___ / ___ \| |_| | _
  |_| \_\_____/_/   \_\____/ (_)
 
        [ E L S E W H E R E ]
 
-      articles + PDFs -> Kindle
-```
+  articles + PDFs -&gt; EPUB / Kindle
 
-**[ DOWNLOAD FOR MAC ](https://github.com/ngriffo/read-elsewhere/releases/latest/download/Read.Elsewhere-macOS.zip)** · Apple Silicon · macOS 11.3+
+  --------------------------------------------------------
 
-Unzip and open **Read Elsewhere.app**. Paste a link or drop a PDF, review, then save or send. No installation tools or subscriptions needed.
+  <a href="https://github.com/ngriffo/read-elsewhere/releases/latest/download/Read.Elsewhere-macOS.zip">[ DOWNLOAD FOR MAC ]</a>
+  Apple Silicon / macOS 11.3+
 
-To send to Kindle, add your Kindle address, connect Apple Mail, and approve your sending address with Amazon once.
+  01. Unzip. Open Read Elsewhere.app.
+  02. Paste a link or drop a PDF.
+  03. Review. Save an EPUB or send to Kindle.
 
-The app isn't Apple-notarized; macOS may ask you to approve opening it. Save your EPUB before quitting. Complex PDFs may need corrections in the preview.
+  No Terminal. No subscription.
 
-<details>
-<summary>Source and development</summary>
+  KINDLE SETUP ...........................................
 
-```sh
-./build-mac.sh
-```
+  Add your Kindle address. Connect Apple Mail.
+  Approve your sending address with Amazon. Done once.
+  Nothing sends until you click Send to Kindle.
 
-Building requires Python 3.9+ and Xcode command-line tools. The finished app includes its dependencies.
+  COVERS .................................................
 
-`app/` — converter and interface. `macos/` — native window and build helpers. `tests/` — regression tests.
+  Choose, paste, or find an image. Or right-click an
+  article image and choose "Use as cover".
 
-```sh
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt pytest
-.venv/bin/python app/server.py
-.venv/bin/python -m pytest tests -q -k 'not native and not integration'
-```
+  NOTES ..................................................
 
-AGPL-3.0. See [LICENSE](LICENSE).
-</details>
+  Not Apple-notarized. If macOS blocks the first launch,
+  follow <a href="https://support.apple.com/en-us/102445">[ APPLE'S OPENING INSTRUCTIONS ]</a>.
+
+  Save your EPUB before quitting. Complex PDFs may need
+  corrections. Conversion is local; web imports, cover
+  searches, and email need a connection. No analytics.
+
+  SOURCE .................................................
+
+  app/      converter + interface
+  macos/    native window + build helpers
+  tests/    regression checks
+
+  Build: ./build-mac.sh
+  Needs Python 3.9+ and Xcode command-line tools.
+  Friends only need the download above.
+
+  --------------------------------------------------------
+  <a href="LICENSE">[ AGPL-3.0 ]</a>                                  end of file
+</pre>
