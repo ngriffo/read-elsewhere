@@ -2,10 +2,7 @@
 
 ![Read Elsewhere’s blank main page](docs/home.jpg)
 
-<p>
-  <a href="docs/screenshot.jpg"><img src="docs/screenshot.jpg" width="49%" alt="An article image behind the generated Futura title and author"></a>
-  <a href="docs/alice.jpg"><img src="docs/alice.jpg" width="49%" alt="Alice's Adventures in Wonderland with its original cover and opening chapter"></a>
-</p>
+![Alice's Adventures in Wonderland with its original cover and opening chapter](docs/alice.jpg)
 
 <pre>
   --------------------------------------------------------
@@ -58,6 +55,19 @@
   put the author at the bottom left of the cover page.
   Edit the Author field, or clear it for image only.
 
+
+  "Use as cover background" puts an article image behind
+  the Futura title and author at 50% opacity.
+
+  [ ORIGINAL WEBPAGE ]              [ GENERATED COVER ]
+</pre>
+
+<p>
+  <a href="docs/lynch-source.jpg"><img src="docs/lynch-source.jpg" width="38%" alt="The original LynchNet article with the film collage"></a>
+  <a href="docs/screenshot.jpg"><img src="docs/screenshot.jpg" width="38%" alt="The same collage behind the Futura title and author in Read Elsewhere"></a>
+</p>
+
+<pre>
   NOTES ..................................................
 
   Save your EPUB before quitting. Complex PDFs may need
