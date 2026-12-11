@@ -32,16 +32,13 @@
   USE ....................................................
 
   Paste a link or drop a PDF. Review, then save an EPUB
-  or send to Kindle. Free. No subscription.
+  or send to Kindle.
 
-  "Click for sample" opens David Foster Wallace's
-  David Lynch Keeps His Head. Internet required.
 
   KINDLE SETUP ...........................................
 
   Add your Kindle address. Connect Apple Mail.
-  Approve your sending address with Amazon. Done once.
-  Nothing sends until you click Send to Kindle.
+  Approve your sending address with Amazon.
 
   COVERS .................................................
 
