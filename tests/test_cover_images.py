@@ -33,7 +33,9 @@ def test_generated_cover_uses_title_author_and_updates_only_generated(tmp_path):
     second = ensure_cover({**book, 'title': 'A Different Title', 'cover': first}, tmp_path)
     assert second['asset'] != first['asset']
     uploaded = store_cover(png(), tmp_path)
-    assert ensure_cover({**book, 'cover': uploaded}, tmp_path) == uploaded
+    composed = ensure_cover({**book, 'cover': uploaded}, tmp_path)
+    assert composed['original_asset'] == uploaded['asset']
+    assert composed['footer_author'] == book['author']
 
 
 @pytest.mark.parametrize('title', ['W' * 1000, '日本語の本と世界の物語', 'A ' * 500])
@@ -159,3 +161,19 @@ def test_preview_image_cover_selection_is_local_and_stays_in_article(app_book):
         status, _ = request(app, 'POST', path, json.dumps({'asset': asset}).encode(), headers)
         assert status == 400
         assert entry['book']['cover'] == selected
+
+
+def test_custom_image_author_footer_updates_without_stacking(tmp_path):
+    original = store_cover(png('red'), tmp_path)
+    first = ensure_cover({'cover': original, 'author': 'First Author'}, tmp_path)
+    second = ensure_cover({'cover': first, 'author': 'Second Author'}, tmp_path)
+    assert second['original_asset'] == original['asset']
+    assert second['asset'] != first['asset']
+    with Image.open(cover_path(first, tmp_path)) as a, Image.open(cover_path(second, tmp_path)) as b:
+        assert a.size == b.size
+        assert a.getpixel((800, 10))[0] > 240
+        assert a.getpixel((0, a.height - 1)) == (255, 255, 255)
+    cleared = ensure_cover({'cover': second, 'author': ''}, tmp_path)
+    assert cleared == original
+    published = {**original, 'source': 'web'}
+    assert ensure_cover({'cover': published, 'author': 'Name'}, tmp_path) == published

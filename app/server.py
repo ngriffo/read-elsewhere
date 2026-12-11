@@ -25,7 +25,8 @@ from covers import ensure_cover, store_cover, cover_path, MAX_COVER_BYTES
 from source_fetch import fetch_resource
 
 ROOT = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
-VERSION = '1.3.0'
+VERSION = '1.3.1'
+SAMPLE_URL = 'http://www.lynchnet.com/lh/lhpremiere.html'
 MAX_UPLOAD = 100 * 1024 * 1024
 # MuPDF has process-global state: keep all PDF work on one dedicated worker.
 PDF_WORKER = ThreadPoolExecutor(max_workers=1, thread_name_prefix='leafline-pdf')
@@ -65,7 +66,7 @@ class App:
             return book
         return pdf_call(convert)
 
-    def job(self, source, options=None, pdf_data=None, text_data=None, send_on_ready=False, original_url=None):
+    def job(self, source, options=None, pdf_data=None, text_data=None, send_on_ready=False, original_url=None, sample=False):
         with self.lock:
             active = sum(j['status'] == 'processing' for j in self.jobs.values())
             if active >= 3:
@@ -96,6 +97,8 @@ class App:
                         book['title'] = Path(source).stem
                 else:
                     book = import_url(source, directory, self.convert_pdf, options or {}, progress, original_url)
+                if sample:
+                    book.update(title='David Lynch Keeps His Head', author='David Foster Wallace')
                 book['id'] = job_id
                 book['cover'] = ensure_cover(book, assets)
                 auto_send_requested = False
@@ -395,6 +398,8 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(content, str) or not 20 <= len(content.strip()) <= 1000000:
                     raise ValueError('Paste between 20 characters and 1 million characters of text.')
                 self.reply(202, {'job_id': self.app.job('Pasted text', text_data=data, send_on_ready=data.get('send_on_ready') is True)})
+            elif path == '/api/sample' and method == 'POST':
+                self.reply(202, {'job_id': self.app.job(SAMPLE_URL, sample=True)})
             elif path == '/api/demo' and method == 'GET':
                 self.reply(202, {'job_id': self.app.job('The Art of Slow Reading.pdf', pdf_data=demo_pdf())})
             elif path.startswith('/api/jobs/') and method == 'GET':

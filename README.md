@@ -34,6 +34,9 @@
   Paste a link or drop a PDF. Review, then save an EPUB
   or send to Kindle. Free. No subscription.
 
+  "Click for sample" opens David Foster Wallace's
+  David Lynch Keeps His Head. Internet required.
+
   KINDLE SETUP ...........................................
 
   Add your Kindle address. Connect Apple Mail.
@@ -43,7 +46,9 @@
   COVERS .................................................
 
   Choose, paste, or find an image. Or right-click an
-  article image and choose "Use as cover".
+  article image and choose "Use as cover". Custom images
+  get a Futura author footer; edit the Author field to
+  change it, or clear the field for image only.
 
   NOTES ..................................................
 

@@ -37,6 +37,16 @@ async function beginPDF(file,demo=false){
   }catch(error){if(generation===state.generation){showView('welcome');showError(error.message);}}
   finally{if(generation===state.generation){state.busy=false;$('file-input').value='';}}
 }
+async function beginSample(){
+  if(state.busy)return;
+  const generation=startProgress('Opening the David Lynch article…');
+  try{
+    const job=await(await request('/api/sample',{method:'POST'})).json();
+    if(!job.job_id)throw new Error('The sample could not start.');
+    await pollJob(job.job_id,generation);
+  }catch(error){if(generation===state.generation){showView('welcome');showError(error.message);}}
+  finally{if(generation===state.generation)state.busy=false;}
+}
 async function beginURL(value,originalURL){
   if(state.busy)return;let url;
   try{url=new URL(value.trim());if(!['http:','https:'].includes(url.protocol))throw new Error();}catch(_){showError('Enter a complete http or https URL.');return;}
@@ -344,7 +354,7 @@ for(const name of ['dragleave','drop'])$('drop-zone').addEventListener(name,even
 $('drop-zone').addEventListener('drop',event=>{if(event.dataTransfer.files.length>1){showError('Choose one PDF at a time.');return;}beginPDF(event.dataTransfer.files[0]);});
 window.addEventListener('dragover',event=>event.preventDefault());window.addEventListener('drop',event=>event.preventDefault());
 for(const type of ['article','pdf']){$(`${type}-tab`).addEventListener('click',()=>setImportTab(type));$(`${type}-tab`).addEventListener('keydown',event=>{if(['ArrowLeft','ArrowRight'].includes(event.key)){event.preventDefault();const next=type==='article'?'pdf':'article';setImportTab(next);$(`${next}-tab`).focus();}});}
-$('try-sample').addEventListener('click',()=>beginPDF(null,true));$('dismiss-error').addEventListener('click',()=>$('error-banner').hidden=true);$('previous-page').addEventListener('click',()=>goPage(state.page-1));$('next-page').addEventListener('click',()=>goPage(state.page+1));$('page-number').addEventListener('change',event=>goPage(Number(event.target.value)));$('page-number').addEventListener('keydown',event=>{if(event.key==='Enter')goPage(Number(event.target.value));});
+$('try-sample').addEventListener('click',beginSample);$('dismiss-error').addEventListener('click',()=>$('error-banner').hidden=true);$('previous-page').addEventListener('click',()=>goPage(state.page-1));$('next-page').addEventListener('click',()=>goPage(state.page+1));$('page-number').addEventListener('change',event=>goPage(Number(event.target.value)));$('page-number').addEventListener('keydown',event=>{if(event.key==='Enter')goPage(Number(event.target.value));});
 $('font-size').addEventListener('input',event=>document.documentElement.style.setProperty('--preview-size',`${event.target.value}px`));$('toggle-edit').addEventListener('click',()=>{state.editing=!state.editing;$('toggle-edit').textContent=state.editing?'Done':'Edit text';$('toggle-edit').setAttribute('aria-pressed',String(state.editing));renderPage();});$('preserve-page').addEventListener('change',event=>{if(event.target.checked)state.facsimile.add(state.page);else state.facsimile.delete(state.page);markChanged();renderPage();});
 $('restore-page').addEventListener('click',()=>{if(isPDF()){const restored=clone(state.original.blocks.filter(block=>Number(block.page||1)===state.page));state.book.blocks=[...state.book.blocks.filter(block=>Number(block.page)<state.page),...restored,...state.book.blocks.filter(block=>Number(block.page)>state.page)];}else state.book.blocks=clone(state.original.blocks);renderPage();markChanged();announce('Original extracted text restored.');});
 $('book-title').addEventListener('input',()=>{$('book-heading').textContent=$('book-title').value||'Untitled';markChanged();scheduleCoverPreview();});$('book-author').addEventListener('input',()=>{markChanged();scheduleCoverPreview();});$('book-language').addEventListener('input',markChanged);$('export').addEventListener('click',exportBook);$('new-book').addEventListener('click',reset);$('source-choice-back').addEventListener('click',reset);$('source-image').addEventListener('error',()=>{$('source-image').hidden=true;$('source-error').hidden=false;});

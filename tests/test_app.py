@@ -189,3 +189,27 @@ def test_http_malformed_edited_blocks_return_client_error(app):
     entry=imported(app)
     status,body=request(app,'POST','/api/books/'+entry['book']['id']+'/export',b'{"blocks":[null]}',{'Content-Type':'application/json','X-Leafline':'1'})
     assert status==400,body
+
+
+def test_sample_import_uses_article_and_author_without_sending(app, monkeypatch):
+    import server
+    calls = []
+    def read(url, *args, **kwargs):
+        calls.append(url)
+        return {'title': 'Site title', 'author': '', 'source_type': 'article',
+                'source_url': url, 'page_count': 1, 'blocks': [{'id': 'p', 'kind': 'paragraph', 'text': 'Sample prose.', 'page': 1}]}
+    monkeypatch.setattr(server, 'import_url', read)
+    monkeypatch.setattr(server, 'deliver', lambda *args, **kwargs: pytest.fail('Sample must not send'))
+    status, data = request(app, 'POST', '/api/sample', headers={'X-Leafline': '1'})
+    assert status == 202
+    job_id = json.loads(data)['job_id']
+    deadline = time.monotonic() + 10
+    while app.jobs[job_id]['status'] == 'processing' and time.monotonic() < deadline:
+        time.sleep(.01)
+    assert app.jobs[job_id]['status'] == 'complete'
+    assert calls == [server.SAMPLE_URL]
+    book = app.get_book(job_id)['book']
+    assert book['title'] == 'David Lynch Keeps His Head'
+    assert book['author'] == 'David Foster Wallace'
+    assert book['cover']['author'] == 'David Foster Wallace'
+    assert not app.jobs[job_id]['auto_send_requested']

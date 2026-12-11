@@ -153,11 +153,42 @@ def generated_cover(title, author, assets):
     return cover
 
 
+def image_cover_with_author(cover, author, assets):
+    author = _clean(author)
+    original = {**cover, 'asset': cover.get('original_asset', cover['asset'])}
+    source_path = cover_path(original, assets)
+    if not author:
+        return {k: v for k, v in original.items() if k not in ('original_asset', 'footer_author')}
+    key = hashlib.sha256(('image-author-v1\0' + original['asset'] + '\0' + author).encode()).hexdigest()[:24]
+    result = {**cover, 'asset': 'cover-author-' + key + '.jpg',
+              'original_asset': original['asset'], 'footer_author': author}
+    path = Path(assets) / result['asset']
+    if path.is_file():
+        return result
+    with Image.open(source_path) as source:
+        image = ImageOps.contain(source.convert('RGB'), (1600, 2240), Image.Resampling.LANCZOS)
+    font = _font(52, author.upper(), heading=False)
+    measure = ImageDraw.Draw(Image.new('RGB', (1600, 1)))
+    lines = _lines(author.upper(), measure, font, 1240)[:4]
+    footer_height = 200 + 68 * (len(lines) - 1)
+    picture = Image.new('RGB', (1600, image.height + footer_height), 'white')
+    picture.paste(image, ((1600 - image.width) // 2, 0))
+    draw = ImageDraw.Draw(picture)
+    for index, line in enumerate(lines):
+        draw.text((180, image.height + 70 + index * 68), line, font=font, fill='black', anchor='lt')
+    output = io.BytesIO()
+    picture.save(output, 'JPEG', quality=92, optimize=True)
+    _write(path, output.getvalue())
+    return result
+
+
 def ensure_cover(book, assets):
     cover = book.get('cover')
     if cover is not None and not isinstance(cover, dict):
         raise ValueError('Invalid cover image.')
     if cover and cover.get('source') != 'generated':
         cover_path(cover, assets)
+        if cover.get('source') == 'upload':
+            return image_cover_with_author(cover, book.get('author'), assets)
         return dict(cover)
     return generated_cover(book.get('title'), book.get('author'), assets)
