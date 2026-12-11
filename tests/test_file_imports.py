@@ -136,3 +136,35 @@ def test_upload_review_export_never_sends(tmp_path,monkeypatch,suffix):
         with zipfile.ZipFile(io.BytesIO(body)) as z: assert_epub_integrity(z)
         mail.assert_not_called()
     finally:app.close()
+
+
+def test_send_original_epub_until_edited(tmp_path, monkeypatch):
+    source = io.BytesIO(make_epub({'title': 'Original', 'author': 'Writer',
+        'blocks': [{'id': 'p', 'kind': 'paragraph', 'page': 1, 'text': PROSE}]}, tmp_path))
+    with zipfile.ZipFile(source, 'a') as archive:
+        archive.writestr('publisher/extra.css', 'p { line-height: 1.3 }')
+    original = source.getvalue()
+    delivery = Mock(return_value={'status': 'sent'})
+    monkeypatch.setattr(server, 'deliver', delivery)
+    app = server.App(tmp_path / 'settings')
+    try:
+        job = app.job('Publisher.EPUB', file_data=original)
+        deadline = time.monotonic() + 30
+        while app.jobs[job]['status'] == 'processing' and time.monotonic() < deadline:
+            time.sleep(.02)
+        entry = app.get_book(job)
+        book = entry['book']
+        edits = {key: book[key] for key in ('title', 'author', 'language', 'blocks')}
+        for i, changes in enumerate([{}, {'title': 'Changed'}, {'author': 'Editor'},
+                                     {'language': 'fr'}, {'blocks': [dict(book['blocks'][0], text='Revised passage.')]}, {}]):
+            result = app.send(entry, {**edits, **changes, 'facsimile_pages': [],
+                                      'operation_id': 'delivery-attempt-%d' % i})
+            assert result['ok'], result
+            data, name = delivery.call_args.args[:2]
+            assert (data == original) == (not changes)
+            if not changes:
+                assert name == 'Publisher.EPUB'
+        entry['book']['cover'] = {**book['cover'], 'source': 'changed'}
+        assert app.attachment(entry, edits)[0] != original
+    finally:
+        app.close()

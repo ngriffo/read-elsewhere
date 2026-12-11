@@ -27,7 +27,7 @@ from covers import ensure_cover, store_cover, cover_path, MAX_COVER_BYTES
 from source_fetch import fetch_resource
 
 ROOT = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
-VERSION = '1.5.0'
+VERSION = '1.5.1'
 SAMPLE_URL = 'http://www.lynchnet.com/lh/lhpremiere.html'
 MAX_UPLOAD = 100 * 1024 * 1024
 # MuPDF has process-global state: keep all PDF work on one dedicated worker.
@@ -114,6 +114,10 @@ class App:
                 entry = {'book': book, 'directory': directory, 'assets': assets, 'export_lock': threading.Lock(),
                          'auto_send_requested': auto_send_requested, 'sends': {}, 'send_active': None, 'deleted': False,
                          'default_cover': deepcopy(book['cover']), 'cover_candidates': {}, 'cover_search_generation': 0}
+                if file_data is not None and Path(source).suffix.lower() == '.epub':
+                    original_epub = directory / 'original.epub'
+                    original_epub.write_bytes(file_data)
+                    entry['original_epub'] = original_epub
                 with self.lock:
                     self.books[job_id] = entry
                     self.jobs[job_id].update(status='complete', book_id=job_id, message='Ready to read', current=1, total=1,
@@ -197,6 +201,20 @@ class App:
             payload = make_epub(book, entry['assets'], pages, lambda p: self.render(entry, p, 2, True).name)
         return payload, filename(book.get('title', 'Book')), book.get('title', 'Book')
 
+    def attachment(self, entry, edits):
+        book = entry['book']
+        if 'original_epub' in entry:
+            with entry['export_lock']:
+                same_metadata = all(
+                    field not in edits or edits[field] == (book.get(field) or default).strip()
+                    for field, default in [('title', 'Untitled'), ('author', ''), ('language', 'en')]
+                )
+                if (same_metadata and edits.get('blocks', book['blocks']) == book['blocks']
+                        and edits.get('facsimile_pages', []) == []
+                        and book['cover'] == entry['default_cover']):
+                    return entry['original_epub'].read_bytes(), book['source_name'], book['title']
+        return self.export(entry, edits)
+
     def send(self, entry, request):
         """One mail handoff per operation, including retries after lost replies."""
         operation_id = request.get('operation_id')
@@ -226,7 +244,7 @@ class App:
             if automatic:
                 result = {'ok': False, 'status': 'review_required', 'message': 'Review this reading copy before sending.'}
             else:
-                payload, name, title = self.export(entry, edits)
+                payload, name, title = self.attachment(entry, edits)
                 with self.lock:
                     if self.closed or entry.get('deleted'):
                         raise ValueError('This reading copy was closed before delivery started.')

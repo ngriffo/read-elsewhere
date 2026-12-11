@@ -39,7 +39,8 @@
   USE ....................................................
 
   Paste a link or drop a document. Review, then save an EPUB
-  or send to Kindle.
+  or send to Kindle. Drop an EPUB and leave it unchanged
+  to send the original file.
 
 
   FILES ..................................................

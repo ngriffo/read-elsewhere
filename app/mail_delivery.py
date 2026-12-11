@@ -133,7 +133,7 @@ def send_with_mail(payload, filename, title, preferences):
         raise DeliveryError('This EPUB is too large to email. Download it and use Amazon Send to Kindle instead.')
     title = re.sub(r'[\x00-\x1f]', ' ', str(title))[:500] or 'Your book'
     safe_name = Path(filename).name
-    if not safe_name.endswith('.epub'):
+    if not safe_name.lower().endswith('.epub'):
         safe_name = 'book.epub'
     # Mail copies the attachment into its outgoing message before `send` returns.
     with tempfile.TemporaryDirectory(prefix='readelsewhere-mail-') as folder:

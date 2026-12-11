@@ -288,6 +288,22 @@ function renderDelivery(result){
   area.textContent=delivery.message||(delivery.status==='queued'?'Queued in Apple Mail.':delivery.status==='error'?'Sending failed.':delivery.status==='accepted'?'Accepted by your mail server.':'Delivery status is unavailable.');
   if(['queued','sent','accepted','uncertain'].includes(delivery.status))$('send-kindle').textContent='Send again';announce(area.textContent);
 }
+function sendPayload() {
+  if (state.book.import_info?.method !== 'local_epub') return exportPayload();
+  const edits = {};
+  for (const [field, fallback] of [['title', 'Untitled'], ['author', ''], ['language', 'en']]) {
+    const value = $('book-' + field).value.trim();
+    if (value !== (state.original[field] || fallback).trim()) edits[field] = value;
+  }
+  if (edits.title === '') throw new Error('Enter a title.');
+  if ('language' in edits) {
+    edits.language ||= 'en';
+    if (!/^[a-zA-Z]{2,8}(?:-[a-zA-Z0-9]{1,8})*$/.test(edits.language)) throw new Error('Enter a language code such as en or fr.');
+  }
+  if (JSON.stringify(state.book.blocks) !== JSON.stringify(state.original.blocks)) edits.blocks = state.book.blocks;
+  return edits;
+}
+
 async function sendKindle(options={}){
   if(!state.book||state.sending||state.coverBusy)return;
   const bookID=state.book.id,generation=state.generation;let automatic=options.automatic===true;
@@ -295,7 +311,7 @@ async function sendKindle(options={}){
   state.sending=true;updateCoverControls();const button=$('send-kindle');button.disabled=true;$('error-banner').hidden=true;
   let operation;
   try{
-    const payload=exportPayload(),key=JSON.stringify(payload);
+    const payload=sendPayload(),key=JSON.stringify(payload);
     operation=state.sendOperation;
     if(operation&&!operation.settled&&operation.submitted&&operation.key===key)automatic=operation.automatic;
     else{operation={id:automatic?`auto-${bookID}`:newSendID(),key,automatic,settled:false,submitted:false};state.sendOperation=operation;}
