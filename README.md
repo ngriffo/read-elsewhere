@@ -59,12 +59,12 @@
   "Use as cover background" puts an article image behind
   the Futura title and author at 50% opacity.
 
-  [ ORIGINAL WEBPAGE ]              [ GENERATED COVER ]
+  [ ORIGINAL WEBPAGE ]              [ READ ELSEWHERE ]
 </pre>
 
 <p>
-  <a href="docs/lynch-source.jpg"><img src="docs/lynch-source.jpg" width="38%" alt="The original LynchNet article with the film collage"></a>
-  <a href="docs/screenshot.jpg"><img src="docs/screenshot.jpg" width="38%" alt="The same collage behind the Futura title and author in Read Elsewhere"></a>
+  <a href="docs/lynch-source.jpg"><img src="docs/lynch-source.jpg" width="38%" alt="The original LynchNet article with dense, full-width text"></a>
+  <a href="docs/screenshot.jpg"><img src="docs/screenshot.jpg" width="38%" alt="The same article in Read Elsewhere, with a film collage behind the cover title in the sidebar"></a>
 </p>
 
 <pre>
