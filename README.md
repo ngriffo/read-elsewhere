@@ -11,8 +11,9 @@
 
   --------------------------------------------------------
 
-  <a href="https://github.com/ngriffo/read-elsewhere/releases/latest/download/Read.Elsewhere-macOS.zip">[ DOWNLOAD FOR MAC ]</a>
+  <a href="https://github.com/ngriffo/read-elsewhere/releases/latest/download/Read.Elsewhere-macOS.zip">[ APPLE SILICON DOWNLOAD ]</a>
   Apple Silicon / macOS 11.3+
+  Intel build coming soon.
 
   FIRST OPEN .............................................
 
@@ -43,6 +44,9 @@
       Add your Apple Mail sending address (not @kindle.com).
       Required once: Amazon blocks unapproved senders.
   03. If you already sent a book, click Send again.
+  04. Check email for Amazon's "Verify your Send to Kindle
+      document request". Click Verify Request if asked.
+      Delivery waits for this, even with an approved sender.
 
   COVERS .................................................
 
