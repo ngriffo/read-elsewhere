@@ -1,8 +1,16 @@
-# Read Elsewhere
+```text
+  ____  _____    _    ____
+ |  _ \| ____|  / \  |  _ \
+ | |_) |  _|   / _ \ | | | |
+ |  _ <| |___ / ___ \| |_| | _
+ |_| \_\_____/_/   \_\____/ (_)
 
-Articles and PDFs → EPUB or Kindle.
+       [ E L S E W H E R E ]
 
-**[Download for Mac](https://github.com/ngriffo/read-elsewhere/releases/latest/download/Read.Elsewhere-macOS.zip)** · Apple Silicon · macOS 11.3+
+      articles + PDFs -> Kindle
+```
+
+**[ DOWNLOAD FOR MAC ](https://github.com/ngriffo/read-elsewhere/releases/latest/download/Read.Elsewhere-macOS.zip)** · Apple Silicon · macOS 11.3+
 
 Unzip and open **Read Elsewhere.app**. Paste a link or drop a PDF, review, then save or send. No installation tools or subscriptions needed.
 
