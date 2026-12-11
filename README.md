@@ -14,11 +14,25 @@
   <a href="https://github.com/ngriffo/read-elsewhere/releases/latest/download/Read.Elsewhere-macOS.zip">[ DOWNLOAD FOR MAC ]</a>
   Apple Silicon / macOS 11.3+
 
-  01. Unzip. Open Read Elsewhere.app.
-  02. Paste a link or drop a PDF.
-  03. Review. Save an EPUB or send to Kindle.
+  FIRST OPEN .............................................
 
-  No Terminal. No subscription.
+  01. Download and unzip. Move the app to Applications.
+  02. Double-click Read Elsewhere.app.
+  03. If blocked, click Done (or Cancel), not Move to Trash.
+  04. Open System Settings &gt; Privacy &amp; Security.
+      Scroll to Security. Click Open Anyway for this app.
+  05. Authenticate if asked, then click Open.
+
+  Older macOS: System Preferences &gt; Security &amp; Privacy
+  &gt; General &gt; Open Anyway.
+
+  After that, open it normally. No Terminal needed.
+  <a href="https://support.apple.com/en-us/102445">[ APPLE'S INSTRUCTIONS ]</a>
+
+  USE ....................................................
+
+  Paste a link or drop a PDF. Review, then save an EPUB
+  or send to Kindle. Free. No subscription.
 
   KINDLE SETUP ...........................................
 
@@ -32,9 +46,6 @@
   article image and choose "Use as cover".
 
   NOTES ..................................................
-
-  Not Apple-notarized. If macOS blocks the first launch,
-  follow <a href="https://support.apple.com/en-us/102445">[ APPLE'S OPENING INSTRUCTIONS ]</a>.
 
   Save your EPUB before quitting. Complex PDFs may need
   corrections. Conversion is local; web imports, cover
