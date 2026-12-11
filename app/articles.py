@@ -2,7 +2,7 @@
 
 Fetching resolves each redirect and pins the socket to a validated public IP;
 TLS certificate checking still uses the original hostname. No browser cookies or
-credentials are sent. Dynamic or authenticated pages can be pasted into Leafline.
+credentials are sent. Dynamic or authenticated pages can be pasted into ReadElsewhere.
 """
 from __future__ import annotations
 
@@ -86,7 +86,7 @@ def fetch_html(url: str):
             connection._create_connection = lambda target, timeout=TIMEOUT, source_address=None, _ip=address: socket.create_connection((_ip, port), timeout, source_address)
             try:
                 connection.request("GET", path, headers={
-                    "User-Agent": "Leafline/1.0 (personal article reader)",
+                    "User-Agent": "ReadElsewhere/1.0 (personal article reader)",
                     "Accept": "text/html,application/xhtml+xml,text/plain;q=0.8",
                     "Accept-Encoding": "identity",
                 })

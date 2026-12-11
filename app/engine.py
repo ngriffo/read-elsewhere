@@ -1,4 +1,4 @@
-"""Conservative, local PDF reconstruction for Leafline.
+"""Conservative, local PDF reconstruction for ReadElsewhere.
 
 PDFs describe paint positions, not paragraphs. This module preserves uncertain
 content as source images and reports it rather than pretending every PDF reflows.
@@ -110,12 +110,12 @@ def _extract_lines(page):
 
 
 def _vision_binary():
-    bundled = Path(__file__).with_name("leafline-ocr")
+    bundled = Path(__file__).with_name("readelsewhere-ocr")
     if bundled.is_file() and os.access(str(bundled), os.X_OK):
         return bundled
     source = Path(__file__).with_name("ocr.swift")
     digest = hashlib.sha256(source.read_bytes()).hexdigest()[:16]
-    cache = Path(tempfile.gettempdir()) / "leafline-vision"
+    cache = Path(tempfile.gettempdir()) / "readelsewhere-vision"
     cache.mkdir(mode=0o700, parents=True, exist_ok=True)
     binary = cache / ("ocr-" + digest)
     with _OCR_LOCK:
@@ -183,7 +183,7 @@ def _ocr(page, asset_dir, language):
 
 def ocr_status():
     if sys.platform == "darwin":
-        bundled = Path(__file__).with_name("leafline-ocr")
+        bundled = Path(__file__).with_name("readelsewhere-ocr")
         return {"available": (bundled.is_file() and os.access(str(bundled), os.X_OK)) or bool(shutil.which("swiftc")), "engine": "macOS Vision"}
     return {"available": bool(shutil.which("tesseract")), "engine": "Tesseract"}
 

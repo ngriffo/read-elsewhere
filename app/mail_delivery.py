@@ -101,7 +101,7 @@ MAIL_SCRIPT = '''on run args
     set senderAddress to item 3 of args
     set bookPath to item 4 of args
     tell application "Mail"
-        if (count of accounts) is 0 then error "LEAFLINE_NO_ACCOUNT"
+        if (count of accounts) is 0 then error "READELSEWHERE_NO_ACCOUNT"
         set outgoingBook to make new outgoing message with properties {subject:bookTitle, content:"Your reading copy from Read Elsewhere." & return & return, visible:false}
         try
             tell outgoingBook
@@ -111,7 +111,7 @@ MAIL_SCRIPT = '''on run args
                     make new attachment with properties {file name:(POSIX file bookPath)} at after last paragraph
                 end tell
             end tell
-            if not (send outgoingBook) then error "LEAFLINE_SEND_FAILED"
+            if not (send outgoingBook) then error "READELSEWHERE_SEND_FAILED"
         on error errorMessage number errorNumber
             try
                 delete outgoingBook
@@ -135,7 +135,7 @@ def send_with_mail(payload, filename, title, preferences):
     if not safe_name.endswith('.epub'):
         safe_name = 'book.epub'
     # Mail copies the attachment into its outgoing message before `send` returns.
-    with tempfile.TemporaryDirectory(prefix='leafline-mail-') as folder:
+    with tempfile.TemporaryDirectory(prefix='readelsewhere-mail-') as folder:
         attachment = Path(folder) / safe_name
         attachment.write_bytes(payload)
         try:
@@ -149,7 +149,7 @@ def send_with_mail(payload, filename, title, preferences):
         error = result.stderr or ''
         if '-1743' in error:
             raise DeliveryError('Allow Read Elsewhere to control Mail in macOS System Settings → Privacy & Security → Automation, then send again.')
-        if 'LEAFLINE_NO_ACCOUNT' in error:
+        if 'READELSEWHERE_NO_ACCOUNT' in error:
             raise DeliveryError('Add your email account to Apple Mail once, then send again. No separate Read Elsewhere email password is needed.')
         raise DeliveryError('Mail could not send the book. Check your Mail account and Outbox, or use Advanced email setup.')
     return {'status': 'queued', 'method': 'apple_mail', 'message': 'The EPUB was handed to Apple Mail for your Kindle. Delivery may take a few minutes; check Mail’s Outbox if it does not arrive.'}

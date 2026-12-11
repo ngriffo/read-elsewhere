@@ -49,14 +49,14 @@ def _public_url(url):
 def browser_available():
     if sys.platform != 'darwin':
         return False
-    bundled = Path(__file__).with_name('leafline-webreader')
+    bundled = Path(__file__).with_name('readelsewhere-webreader')
     return (bundled.is_file() and os.access(bundled, os.X_OK)) or bool(shutil.which('swiftc'))
 
 
 def _binary():
     if sys.platform != 'darwin':
         raise BrowserReadError('Rendered-page import is available in the Mac app.')
-    bundled = Path(__file__).with_name('leafline-webreader')
+    bundled = Path(__file__).with_name('readelsewhere-webreader')
     if bundled.is_file() and os.access(bundled, os.X_OK):
         return bundled
     source = Path(__file__).with_name('webreader.swift')
@@ -64,7 +64,7 @@ def _binary():
     if not compiler or not source.is_file():
         raise BrowserReadError('The native web reader is missing. Reinstall the complete Mac app.')
     digest = hashlib.sha256(source.read_bytes()).hexdigest()[:16]
-    cache = Path(tempfile.gettempdir()) / ('leafline-webreader-%s' % os.getuid())
+    cache = Path(tempfile.gettempdir()) / ('readelsewhere-webreader-%s' % os.getuid())
     cache.mkdir(mode=0o700, parents=True, exist_ok=True)
     if cache.is_symlink() or cache.stat().st_uid != os.getuid():
         raise BrowserReadError('The native web reader cache is not owned by this user.')

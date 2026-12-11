@@ -47,7 +47,7 @@
 
   Choose, paste, or find an image. Or right-click an
   article image and choose "Use as cover". Custom images
-  get a Futura author footer; edit the Author field to
+  put the author at the bottom left of the cover page; edit the Author field to
   change it, or clear the field for image only.
 
   NOTES ..................................................

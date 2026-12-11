@@ -4,7 +4,7 @@ import AppKit
 
 // One image in, JSON out. Vision runs on this Mac; no document leaves the device.
 if CommandLine.arguments.count < 2 {
-    fputs("Usage: leafline-ocr image.png [recognition-language]\n", stderr)
+    fputs("Usage: readelsewhere-ocr image.png [recognition-language]\n", stderr)
     exit(2)
 }
 let url = URL(fileURLWithPath: CommandLine.arguments[1])

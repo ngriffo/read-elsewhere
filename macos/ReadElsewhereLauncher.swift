@@ -23,7 +23,7 @@ final class WindowDragStrip: NSView {
     }
 }
 
-final class LeaflineDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate, WKScriptMessageHandler {
+final class ReadElsewhereDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate, WKScriptMessageHandler {
     private var server: Process?
     private var timer: Timer?
     private var serverURL: URL?
@@ -47,7 +47,7 @@ final class LeaflineDelegate: NSObject, NSApplicationDelegate, WKNavigationDeleg
         let applicationItem = NSMenuItem()
         main.addItem(applicationItem)
         let menu = NSMenu(title: "Read Elsewhere")
-        let open = NSMenuItem(title: "Open Read Elsewhere", action: #selector(openLeafline), keyEquivalent: "o")
+        let open = NSMenuItem(title: "Open Read Elsewhere", action: #selector(openReadElsewhere), keyEquivalent: "o")
         open.target = self
         menu.addItem(open)
         menu.addItem(NSMenuItem.separator())
@@ -135,13 +135,13 @@ final class LeaflineDelegate: NSObject, NSApplicationDelegate, WKNavigationDeleg
             showError("The app’s resources could not be found. Keep Read Elsewhere.app together as one bundle.")
             return
         }
-        let executable = resources.appendingPathComponent("leafline-server/leafline-server")
+        let executable = resources.appendingPathComponent("readelsewhere-server/readelsewhere-server")
         guard FileManager.default.isExecutableFile(atPath: executable.path) else {
             showError("The bundled conversion engine is missing. Restore the complete Read Elsewhere.app bundle.")
             return
         }
         do {
-            let temporary = FileManager.default.temporaryDirectory.appendingPathComponent("Leafline-" + UUID().uuidString, isDirectory: true)
+            let temporary = FileManager.default.temporaryDirectory.appendingPathComponent("ReadElsewhere-" + UUID().uuidString, isDirectory: true)
             try FileManager.default.createDirectory(at: temporary, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
             temporaryDirectory = temporary
             let ready = temporary.appendingPathComponent("ready.txt")
@@ -176,7 +176,7 @@ final class LeaflineDelegate: NSObject, NSApplicationDelegate, WKNavigationDeleg
                    url.scheme == "http", url.host == "127.0.0.1", url.port != nil {
                     self.serverURL = url
                     timer.invalidate()
-                    self.openLeafline()
+                    self.openReadElsewhere()
                 } else if self.checks >= 400 {
                     timer.invalidate()
                     self.showError("Read Elsewhere took too long to start. Reopen the app to try again.\n\nA diagnostic log is at:\n" + log.path)
@@ -187,20 +187,20 @@ final class LeaflineDelegate: NSObject, NSApplicationDelegate, WKNavigationDeleg
         }
     }
 
-    @objc private func openLeafline() {
+    @objc private func openReadElsewhere() {
         if let url = serverURL, webView.url == nil { webView.load(URLRequest(url: url)) }
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        openLeafline()
+        openReadElsewhere()
         return false
     }
 
     func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
         let menu = NSMenu()
-        let open = NSMenuItem(title: "Open Read Elsewhere", action: #selector(openLeafline), keyEquivalent: "")
+        let open = NSMenuItem(title: "Open Read Elsewhere", action: #selector(openReadElsewhere), keyEquivalent: "")
         open.target = self
         menu.addItem(open)
         return menu
@@ -343,6 +343,6 @@ final class LeaflineDelegate: NSObject, NSApplicationDelegate, WKNavigationDeleg
 
 let application = NSApplication.shared
 application.setActivationPolicy(.regular)
-let delegate = LeaflineDelegate()
+let delegate = ReadElsewhereDelegate()
 application.delegate = delegate
 application.run()

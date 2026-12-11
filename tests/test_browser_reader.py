@@ -74,7 +74,7 @@ def test_renderer_validates_redirected_final_url(tmp_path, monkeypatch):
         browser_reader.render_page('https://example.com/', tmp_path)
 
 
-@pytest.mark.skipif(os.environ.get('LEAFLINE_NATIVE_WEB_TESTS') != '1', reason='Opt-in native WebKit integration')
+@pytest.mark.skipif(os.environ.get('READELSEWHERE_NATIVE_WEB_TESTS') != '1', reason='Opt-in native WebKit integration')
 def test_native_webkit_renders_javascript_without_hidden_or_blurred_text(tmp_path):
     source = tmp_path / 'dynamic.html'
     source.write_text('''<!doctype html><html><head><title>Dynamic reading fixture</title></head><body>
@@ -82,7 +82,7 @@ def test_native_webkit_renders_javascript_without_hidden_or_blurred_text(tmp_pat
     <script>setTimeout(() => { document.getElementById('story').innerHTML =
     '<h1>A dynamically loaded chapter</h1><p>The chapter arrived after JavaScript ran. This public paragraph is visible in the browser and should be available for comfortable reading. It contains enough words to test the settling logic without any outside network request.</p><p style="display:none">HIDDEN SECRET</p><p aria-hidden="true">ARIA SECRET</p><p style="filter:blur(5px)">BLURRED SECRET</p><a href="https://example.com/source">Original source</a>'; }, 250);</script>
     </body></html>''', encoding='utf-8')
-    executable = Path(os.environ.get('LEAFLINE_WEBREADER_BINARY') or browser_reader._binary())
+    executable = Path(os.environ.get('READELSEWHERE_WEBREADER_BINARY') or browser_reader._binary())
     result = subprocess.run([str(executable), '--fixture', str(source), '15'], capture_output=True, text=True, timeout=20)
     assert result.returncode == 0, result.stderr + result.stdout
     data = json.loads(result.stdout)
@@ -96,14 +96,14 @@ def test_native_webkit_renders_javascript_without_hidden_or_blurred_text(tmp_pat
     assert any('some document pages' in warning for warning in data['warnings'])
 
 
-@pytest.mark.skipif(os.environ.get('LEAFLINE_NATIVE_WEB_TESTS') != '1', reason='Opt-in native WebKit integration')
+@pytest.mark.skipif(os.environ.get('READELSEWHERE_NATIVE_WEB_TESTS') != '1', reason='Opt-in native WebKit integration')
 def test_native_webkit_does_not_extract_behind_access_gate(tmp_path):
     source = tmp_path / 'gated.html'
     source.write_text('''<!doctype html><html><body><main><article><h1>A restricted document</h1>
     <p>This text behind a gate must not be imported as a complete book.</p></article></main>
     <div role="dialog" aria-modal="true" style="position:fixed;inset:0;background:white">Subscribe to continue reading the full document</div>
     </body></html>''', encoding='utf-8')
-    executable = Path(os.environ.get('LEAFLINE_WEBREADER_BINARY') or browser_reader._binary())
+    executable = Path(os.environ.get('READELSEWHERE_WEBREADER_BINARY') or browser_reader._binary())
     result = subprocess.run([str(executable), '--fixture', str(source), '15'], capture_output=True, text=True, timeout=20)
     assert result.returncode == 0, result.stderr + result.stdout
     data = json.loads(result.stdout)

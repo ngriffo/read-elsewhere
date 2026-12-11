@@ -159,23 +159,23 @@ def image_cover_with_author(cover, author, assets):
     source_path = cover_path(original, assets)
     if not author:
         return {k: v for k, v in original.items() if k not in ('original_asset', 'footer_author')}
-    key = hashlib.sha256(('image-author-v1\0' + original['asset'] + '\0' + author).encode()).hexdigest()[:24]
+    key = hashlib.sha256(('image-author-v2\0' + original['asset'] + '\0' + author).encode()).hexdigest()[:24]
     result = {**cover, 'asset': 'cover-author-' + key + '.jpg',
               'original_asset': original['asset'], 'footer_author': author}
     path = Path(assets) / result['asset']
     if path.is_file():
         return result
-    with Image.open(source_path) as source:
-        image = ImageOps.contain(source.convert('RGB'), (1600, 2240), Image.Resampling.LANCZOS)
     font = _font(52, author.upper(), heading=False)
     measure = ImageDraw.Draw(Image.new('RGB', (1600, 1)))
     lines = _lines(author.upper(), measure, font, 1240)[:4]
-    footer_height = 200 + 68 * (len(lines) - 1)
-    picture = Image.new('RGB', (1600, image.height + footer_height), 'white')
+    author_top = 2240 - 68 * (len(lines) - 1)
+    with Image.open(source_path) as source:
+        image = ImageOps.contain(source.convert('RGB'), (1600, author_top - 180), Image.Resampling.LANCZOS)
+    picture = Image.new('RGB', (1600, 2400), 'white')
     picture.paste(image, ((1600 - image.width) // 2, 0))
     draw = ImageDraw.Draw(picture)
     for index, line in enumerate(lines):
-        draw.text((180, image.height + 70 + index * 68), line, font=font, fill='black', anchor='lt')
+        draw.text((180, author_top + index * 68), line, font=font, fill='black', anchor='lt')
     output = io.BytesIO()
     picture.save(output, 'JPEG', quality=92, optimize=True)
     _write(path, output.getvalue())

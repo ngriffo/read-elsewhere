@@ -29,7 +29,7 @@ VERSION = '1.3.1'
 SAMPLE_URL = 'http://www.lynchnet.com/lh/lhpremiere.html'
 MAX_UPLOAD = 100 * 1024 * 1024
 # MuPDF has process-global state: keep all PDF work on one dedicated worker.
-PDF_WORKER = ThreadPoolExecutor(max_workers=1, thread_name_prefix='leafline-pdf')
+PDF_WORKER = ThreadPoolExecutor(max_workers=1, thread_name_prefix='readelsewhere-pdf')
 
 
 def pdf_call(function, *args, **kwargs):
@@ -38,9 +38,12 @@ def pdf_call(function, *args, **kwargs):
 
 class App:
     def __init__(self, data_dir=None):
-        self.temp = tempfile.TemporaryDirectory(prefix='leafline-')
+        self.temp = tempfile.TemporaryDirectory(prefix='readelsewhere-')
         self.root = Path(self.temp.name)
-        self.config_dir = Path(data_dir or Path.home() / 'Library' / 'Application Support' / 'Leafline')
+        self.config_dir = Path(data_dir or Path.home() / 'Library' / 'Application Support' / 'ReadElsewhere')
+        legacy_dir = Path.home() / 'Library' / 'Application Support' / 'Leafline'
+        if data_dir is None and not self.config_dir.exists() and legacy_dir.is_dir():
+            shutil.copytree(legacy_dir, self.config_dir)
         self.jobs = {}
         self.books = {}
         self.lock = threading.RLock()
@@ -328,7 +331,7 @@ class Handler(BaseHTTPRequestHandler):
         origin = self.headers.get('Origin')
         if origin and origin not in {'http://' + host for host in expected}:
             raise PermissionError('This request did not come from Read Elsewhere.')
-        if mutation and self.headers.get('X-Leafline') != '1':
+        if mutation and self.headers.get('X-ReadElsewhere') != '1':
             raise PermissionError('Please use the Read Elsewhere app to make this request.')
 
     def body(self, limit=12 * 1024 * 1024):

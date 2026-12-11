@@ -157,6 +157,6 @@ def test_keychain_framework_symbols_load_without_reading_or_writing():
         pytest.skip('Native macOS boundary only')
     keychain = delivery._MacKeychain()
     assert keychain.constant('kSecClass')
-    query, refs = keychain.query('leafline-unit-test-no-operation')
+    query, refs = keychain.query('readelsewhere-unit-test-no-operation')
     assert query
     keychain.release(refs)

@@ -3,7 +3,7 @@ import Foundation
 import WebKit
 import Darwin
 
-// Leafline's isolated renderer. No Safari cookies, login state, or hidden app data.
+// ReadElsewhere's isolated renderer. No Safari cookies, login state, or hidden app data.
 // The fixture mode is for deterministic developer tests only.
 let arguments = Array(CommandLine.arguments.dropFirst())
 let fixtureMode = arguments.first == "--fixture"
@@ -150,7 +150,7 @@ final class Reader: NSObject, WKNavigationDelegate, WKUIDelegate {
         }
         guard let ruleData = try? JSONSerialization.data(withJSONObject: ruleObjects), let rules = String(data: ruleData, encoding: .utf8) else { fail("Could not initialize isolated reader rules."); return }
 
-        WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "LeaflinePublicWebOnly-v1", encodedContentRuleList: rules) { list, error in
+        WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "ReadElsewherePublicWebOnly-v1", encodedContentRuleList: rules) { list, error in
             guard let list = list else { self.fail("Could not initialize the isolated web reader."); return }
             config.userContentController.add(list)
             self.launch(config)

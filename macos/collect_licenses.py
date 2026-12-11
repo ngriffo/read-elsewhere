@@ -1,4 +1,4 @@
-"""Bundle license files from the build environment, plus Leafline source."""
+"""Bundle license files from the build environment, plus ReadElsewhere source."""
 import importlib.metadata
 from pathlib import Path
 import shutil

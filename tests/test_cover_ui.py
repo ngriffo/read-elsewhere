@@ -51,7 +51,7 @@ const cases={
     prepare('alpha');const calls=[];sandbox.fetch=async(url,options)=>{calls.push({url,options});return response({cover:{asset:'custom.png',source:'uploaded'}});};
     state.sendOperation={id:'previous'};assert.equal(await a.chooseCoverFile(file),true);
     assert.equal(calls.length,1);assert.equal(calls[0].url,'/api/books/alpha/cover');
-    assert.equal(calls[0].options.body,file);assert.equal(calls[0].options.headers['Content-Type'],'image/png');assert.equal(calls[0].options.headers['X-Leafline'],'1');
+    assert.equal(calls[0].options.body,file);assert.equal(calls[0].options.headers['Content-Type'],'image/png');assert.equal(calls[0].options.headers['X-ReadElsewhere'],'1');
     assert.equal(state.book.cover.asset,'custom.png');assert.equal(state.sendOperation,null);
     const preview=new URL(el('cover-preview').src,'http://localhost');assert.equal(preview.searchParams.get('title'),'A River & A Road');assert.equal(preview.searchParams.get('author'),'A. Reader');
     assert.equal(await a.chooseCoverFile({...file,type:'image/gif'}),false);assert.match(el('error-message').textContent,/PNG, JPEG, or WebP/);
@@ -67,7 +67,7 @@ const cases={
   },
   async reset_and_duplicate_click(){
     prepare('alpha');const pending=deferred();const calls=[];sandbox.fetch=(url,options)=>{calls.push({url,options});return pending.promise;};
-    state.sendOperation={id:'previous'};const first=a.resetCover();assert.equal(await a.resetCover(),false);assert.equal(calls.length,1);assert.equal(calls[0].options.method,'DELETE');assert.equal(calls[0].options.headers['X-Leafline'],'1');
+    state.sendOperation={id:'previous'};const first=a.resetCover();assert.equal(await a.resetCover(),false);assert.equal(calls.length,1);assert.equal(calls[0].options.method,'DELETE');assert.equal(calls[0].options.headers['X-ReadElsewhere'],'1');
     pending.resolve(response({cover:{asset:'embedded.png',source:'embedded'}}));assert.equal(await first,true);assert.equal(state.book.cover.asset,'embedded.png');assert.equal(state.sendOperation,null);
     state.sendOperation={id:'keep-on-failure'};sandbox.fetch=async()=>({ok:false,json:async()=>({error:'Invalid image'})});
     assert.equal(await a.chooseCoverFile(file),false);assert.equal(state.book.cover.asset,'embedded.png');assert.equal(state.sendOperation.id,'keep-on-failure');assert.equal(el('export').disabled,false);
@@ -96,7 +96,7 @@ const cases={
     assert.equal(a.renderCoverCandidates(candidates),2);assert.equal(el('cover-results').children[0].children.length,2);assert.equal(el('cover-results').children[1].children.length,1);
     assert.equal(el('cover-results').children[0].children[1].rel,'noopener noreferrer');assert.equal(state.coverCandidateButtons[0].children[0].src,'/api/books/alpha/cover-candidates/candidate-1');
     const calls=[];sandbox.fetch=async(url,options)=>{calls.push({url,options});return response({cover:{asset:'selected.png',source:'selected'}});};state.sendOperation={id:'old'};
-    await state.coverCandidateButtons[0].events.click();assert.equal(calls.length,1);assert.deepEqual(JSON.parse(calls[0].options.body),{candidate_id:'candidate-1'});assert.equal(calls[0].options.headers['X-Leafline'],'1');assert.equal(el('cover-dialog').open,false);assert.equal(state.book.cover.asset,'selected.png');assert.equal(state.sendOperation,null);
+    await state.coverCandidateButtons[0].events.click();assert.equal(calls.length,1);assert.deepEqual(JSON.parse(calls[0].options.body),{candidate_id:'candidate-1'});assert.equal(calls[0].options.headers['X-ReadElsewhere'],'1');assert.equal(el('cover-dialog').open,false);assert.equal(state.book.cover.asset,'selected.png');assert.equal(state.sendOperation,null);
   },
   async lookup_only_after_find_click(){
     const calls=[];sandbox.fetch=async(url)=>{calls.push(url);return response({candidates:[]});};a.loadBook(book('alpha'));assert.equal(calls.length,0);assert.match(el('cover-preview').src,/\/api\/books\/alpha\/cover\?/);

@@ -109,11 +109,11 @@ def test_cover_http_upload_preview_reset_and_request_guard(app_book):
     original = entry['book']['cover']['asset']
     status, _ = request(app, 'POST', path, png(), {'Content-Type': 'image/png'})
     assert status == 403
-    status, data = request(app, 'POST', path, png(), {'Content-Type': 'image/png', 'X-Leafline': '1'})
+    status, data = request(app, 'POST', path, png(), {'Content-Type': 'image/png', 'X-ReadElsewhere': '1'})
     assert status == 200 and json.loads(data)['cover']['source'] == 'upload'
     status, data = request(app, 'GET', path)
     assert status == 200 and data.startswith(b'\xff\xd8')
-    status, data = request(app, 'DELETE', path, headers={'X-Leafline': '1'})
+    status, data = request(app, 'DELETE', path, headers={'X-ReadElsewhere': '1'})
     assert status == 200 and json.loads(data)['cover']['asset'] == original
 
 
@@ -151,7 +151,7 @@ def test_preview_image_cover_selection_is_local_and_stays_in_article(app_book):
     block = {'id': 'photo', 'kind': 'image', 'asset': 'article.png', 'page': 1}
     entry['book']['blocks'].append(block)
     path = '/api/books/' + entry['book']['id'] + '/cover'
-    headers = {'Content-Type': 'application/json', 'X-Leafline': '1'}
+    headers = {'Content-Type': 'application/json', 'X-ReadElsewhere': '1'}
     status, data = request(app, 'POST', path, json.dumps({'asset': 'article.png'}).encode(), headers)
     assert status == 200
     selected = json.loads(data)['cover']
@@ -170,7 +170,8 @@ def test_custom_image_author_footer_updates_without_stacking(tmp_path):
     assert second['original_asset'] == original['asset']
     assert second['asset'] != first['asset']
     with Image.open(cover_path(first, tmp_path)) as a, Image.open(cover_path(second, tmp_path)) as b:
-        assert a.size == b.size
+        assert a.size == b.size == (1600, 2400)
+        assert a.crop((0, 2200, 1600, 2350)).convert("L").getextrema()[0] < 50
         assert a.getpixel((800, 10))[0] > 240
         assert a.getpixel((0, a.height - 1)) == (255, 255, 255)
     cleared = ensure_cover({'cover': second, 'author': ''}, tmp_path)

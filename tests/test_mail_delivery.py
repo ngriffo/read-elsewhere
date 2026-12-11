@@ -83,7 +83,7 @@ def test_title_and_filename_are_arguments_never_apple_script_source(monkeypatch)
 
 @pytest.mark.parametrize('stderr,expected', [
     ('secret-account@example.org private token permission (-1743)', 'Automation'),
-    ('LEAFLINE_NO_ACCOUNT private token', 'Add your email account'),
+    ('READELSEWHERE_NO_ACCOUNT private token', 'Add your email account'),
     ('Unknown private token', 'Mail could not send'),
 ])
 def test_mail_failures_are_actionable_without_server_details(monkeypatch, stderr, expected):
@@ -157,7 +157,7 @@ def test_account_route_requires_local_mutation_header(monkeypatch, tmp_path):
     try:
         assert request(app, 'POST', '/api/mail-accounts')[0] == 403
         lookup.assert_not_called()
-        status, body = request(app, 'POST', '/api/mail-accounts', headers={'X-Leafline': '1'})
+        status, body = request(app, 'POST', '/api/mail-accounts', headers={'X-ReadElsewhere': '1'})
         assert status == 200 and json.loads(body)['addresses'] == ['sender@example.com']
         lookup.assert_called_once()
     finally:

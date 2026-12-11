@@ -176,9 +176,9 @@ def test_http_request_boundaries(app):
     assert status==403
     status,_=request(app,'POST','/api/articles',b'{"url":"https://example.org"}',{'Content-Type':'application/json'})
     assert status==403
-    status,_=request(app,'POST','/api/articles',b'[]',{'Content-Type':'application/json','X-Leafline':'1'})
+    status,_=request(app,'POST','/api/articles',b'[]',{'Content-Type':'application/json','X-ReadElsewhere':'1'})
     assert status==400
-    status,_=request(app,'POST','/api/books',b'not a PDF',{'Content-Type':'application/pdf','X-Leafline':'1'})
+    status,_=request(app,'POST','/api/books',b'not a PDF',{'Content-Type':'application/pdf','X-ReadElsewhere':'1'})
     assert status==400
     status,body=request(app,'GET','/api/health')
     assert status==200
@@ -187,7 +187,7 @@ def test_http_request_boundaries(app):
 
 def test_http_malformed_edited_blocks_return_client_error(app):
     entry=imported(app)
-    status,body=request(app,'POST','/api/books/'+entry['book']['id']+'/export',b'{"blocks":[null]}',{'Content-Type':'application/json','X-Leafline':'1'})
+    status,body=request(app,'POST','/api/books/'+entry['book']['id']+'/export',b'{"blocks":[null]}',{'Content-Type':'application/json','X-ReadElsewhere':'1'})
     assert status==400,body
 
 
@@ -200,7 +200,7 @@ def test_sample_import_uses_article_and_author_without_sending(app, monkeypatch)
                 'source_url': url, 'page_count': 1, 'blocks': [{'id': 'p', 'kind': 'paragraph', 'text': 'Sample prose.', 'page': 1}]}
     monkeypatch.setattr(server, 'import_url', read)
     monkeypatch.setattr(server, 'deliver', lambda *args, **kwargs: pytest.fail('Sample must not send'))
-    status, data = request(app, 'POST', '/api/sample', headers={'X-Leafline': '1'})
+    status, data = request(app, 'POST', '/api/sample', headers={'X-ReadElsewhere': '1'})
     assert status == 202
     job_id = json.loads(data)['job_id']
     deadline = time.monotonic() + 10

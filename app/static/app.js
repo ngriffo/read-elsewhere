@@ -7,7 +7,7 @@ function announce(text){$('live-status').textContent=text;}
 function showError(message){$('error-message').textContent=message;$('error-banner').hidden=false;announce(message);}
 function showView(name){for(const id of views)$(id).hidden=id!==name;}
 async function request(url, options={}){
-  if(options.method&&options.method.toUpperCase()!=='GET')options={...options,headers:{...(options.headers||{}),'X-Leafline':'1'}};
+  if(options.method&&options.method.toUpperCase()!=='GET')options={...options,headers:{...(options.headers||{}),'X-ReadElsewhere':'1'}};
   const response=await fetch(url,options);
   if(!response.ok){let message;try{const data=await response.json();message=data.error||data.detail||data.message;}catch(_){message=null;}throw new Error(typeof message==='string'?message:`Request failed (${response.status}).`);}
   return response;
@@ -360,8 +360,8 @@ $('restore-page').addEventListener('click',()=>{if(isPDF()){const restored=clone
 $('book-title').addEventListener('input',()=>{$('book-heading').textContent=$('book-title').value||'Untitled';markChanged();scheduleCoverPreview();});$('book-author').addEventListener('input',()=>{markChanged();scheduleCoverPreview();});$('book-language').addEventListener('input',markChanged);$('export').addEventListener('click',exportBook);$('new-book').addEventListener('click',reset);$('source-choice-back').addEventListener('click',reset);$('source-image').addEventListener('error',()=>{$('source-image').hidden=true;$('source-error').hidden=false;});
 $('choose-cover').addEventListener('click',()=>$('cover-file').click());$('cover-file').addEventListener('change',event=>chooseCoverFile(event.target.files[0]));$('reset-cover').addEventListener('click',resetCover);$('find-cover').addEventListener('click',openCoverSearch);$('close-cover-dialog').addEventListener('click',()=>$('cover-dialog').close());$('cover-dialog').addEventListener('close',()=>{state.coverSearchSerial++;});$('cover-search-form').addEventListener('submit',event=>{event.preventDefault();searchCovers();});
 $('open-settings').addEventListener('click',()=>openSettings());$('close-settings').addEventListener('click',()=>$('settings-dialog').close());$('settings-dialog').addEventListener('close',()=>$('mail-password').value='');$('delivery-method').addEventListener('change',updateSettingsFields);$('mail-security').addEventListener('change',()=>{$('mail-port').value=$('mail-security').value==='ssl'?465:587;});$('send-kindle').addEventListener('click',sendKindle);
-function setTheme(dark){document.documentElement.dataset.theme=dark?'dark':'light';$('theme-toggle').textContent=dark?'Light':'Dark';$('theme-toggle').setAttribute('aria-label',`Switch to ${dark?'light':'dark'} theme`);try{localStorage.setItem('leafline-theme',dark?'dark':'light');}catch(_){}}
-$('theme-toggle').addEventListener('click',()=>setTheme(document.documentElement.dataset.theme!=='dark'));try{setTheme(localStorage.getItem('leafline-theme')==='dark');}catch(_){setTheme(false);}
+function setTheme(dark){document.documentElement.dataset.theme=dark?'dark':'light';$('theme-toggle').textContent=dark?'Light':'Dark';$('theme-toggle').setAttribute('aria-label',`Switch to ${dark?'light':'dark'} theme`);try{localStorage.setItem('readelsewhere-theme',dark?'dark':'light');}catch(_){}}
+$('theme-toggle').addEventListener('click',()=>setTheme(document.documentElement.dataset.theme!=='dark'));try{setTheme(localStorage.getItem('readelsewhere-theme')==='dark');}catch(_){setTheme(false);}
 (async()=>{try{const health=await(await request('/api/health')).json();$('ocr-status').textContent=health.ocr_available?'':'OCR unavailable; scanned pages will remain images.';if(!health.ocr_available){$('ocr').checked=false;$('ocr').disabled=true;}}catch(_){$('ocr-status').textContent='The local server is unavailable.';}})();
 refreshSettings().catch(()=>updateImportActions());
 updateSettingsFields();
