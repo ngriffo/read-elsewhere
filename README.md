@@ -1,7 +1,4 @@
-<pre>
 
-
-</pre>
 
 ![Read Elsewhere’s blank main page](docs/home.jpg)
 
