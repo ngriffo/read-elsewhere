@@ -8,7 +8,7 @@ import zipfile
 from PIL import Image
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "app"))
 from articles import ArticleError
 from epub import make_epub
 from importer import read_epub

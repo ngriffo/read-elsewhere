@@ -118,7 +118,7 @@ const cases={
     'sending_and_export_wait_for_cover_update',
 ])
 def test_cover_ui_async_contract(case):
-    script = Path(__file__).resolve().parents[1] / 'static' / 'app.js'
+    script = Path(__file__).resolve().parents[1] / 'app' / 'static' / 'app.js'
     result = subprocess.run([shutil.which('node'), '-e', HARNESS, str(script), case], capture_output=True, text=True, timeout=10)
     assert result.returncode == 0, result.stderr
     assert 'cover UI passed' in result.stdout

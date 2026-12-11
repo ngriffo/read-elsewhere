@@ -10,18 +10,18 @@ if [ ! -x "$LEAFLINE_PYTHON" ]; then
   python3 -m venv "$LEAFLINE_SOURCE/.venv"
 fi
 "$LEAFLINE_PYTHON" -m pip install -r "$LEAFLINE_SOURCE/requirements.txt" 'pyinstaller>=6.22,<7'
-/usr/bin/xcrun swiftc -O -target "$(uname -m)-apple-macosx11.3" -module-cache-path "$LEAFLINE_BUILD/swift-cache" "$LEAFLINE_SOURCE/ocr.swift" -o "$LEAFLINE_BUILD/native/leafline-ocr"
-/usr/bin/xcrun swiftc -O -target "$(uname -m)-apple-macosx11.3" -module-cache-path "$LEAFLINE_BUILD/swift-cache" "$LEAFLINE_SOURCE/webreader.swift" -o "$LEAFLINE_BUILD/native/leafline-webreader"
+/usr/bin/xcrun swiftc -O -target "$(uname -m)-apple-macosx11.3" -module-cache-path "$LEAFLINE_BUILD/swift-cache" "$LEAFLINE_SOURCE/app/ocr.swift" -o "$LEAFLINE_BUILD/native/leafline-ocr"
+/usr/bin/xcrun swiftc -O -target "$(uname -m)-apple-macosx11.3" -module-cache-path "$LEAFLINE_BUILD/swift-cache" "$LEAFLINE_SOURCE/app/webreader.swift" -o "$LEAFLINE_BUILD/native/leafline-webreader"
 export PYINSTALLER_CONFIG_DIR="$LEAFLINE_BUILD/pyinstaller-cache"
 "$LEAFLINE_PYTHON" -m PyInstaller --noconfirm --clean --onedir --name leafline-server \
   --distpath "$LEAFLINE_BUILD/dist" --workpath "$LEAFLINE_BUILD/pyinstaller" --specpath "$LEAFLINE_BUILD" \
-  --add-data "$LEAFLINE_SOURCE/static:static" \
+  --add-data "$LEAFLINE_SOURCE/app/static:static" \
   --add-binary "$LEAFLINE_BUILD/native/leafline-ocr:." \
   --add-binary "$LEAFLINE_BUILD/native/leafline-webreader:." \
   --collect-data trafilatura --collect-data justext --collect-data certifi \
   --collect-data htmldate --collect-data dateparser \
   --hidden-import trafilatura --hidden-import lxml.etree --hidden-import PIL.Image --hidden-import browser_reader \
-  "$LEAFLINE_SOURCE/server.py"
+  "$LEAFLINE_SOURCE/app/server.py"
 LEAFLINE_STAGING_PARENT="$(mktemp -d "${TMPDIR:-/tmp}/leafline-build.XXXXXX")"
 LEAFLINE_STAGING="$LEAFLINE_STAGING_PARENT/Read Elsewhere.app"
 if [ "${LEAFLINE_KEEP_STAGING:-0}" != "1" ]; then

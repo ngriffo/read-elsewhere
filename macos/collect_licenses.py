@@ -27,7 +27,7 @@ for pattern in ('*.py', '*.swift', '*.md', '*.txt', '*.sh', '*.command', 'LICENS
     for path in source.glob(pattern):
         if path.is_file():
             shutil.copy2(path, source_destination / path.name)
-for directory in ('static', 'macos', 'tests'):
+for directory in ('app', 'macos', 'tests'):
     path = source / directory
     if path.is_dir():
         shutil.copytree(path, source_destination / directory, dirs_exist_ok=True, ignore=shutil.ignore_patterns('__pycache__', '.pytest_cache', '*.pyc'))

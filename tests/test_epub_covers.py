@@ -9,7 +9,7 @@ import zipfile
 from PIL import Image
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "app"))
 import importer
 from covers import ensure_cover, store_cover
 from epub import make_epub

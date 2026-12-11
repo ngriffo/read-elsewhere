@@ -10,7 +10,7 @@ from PIL import Image, ImageChops
 import pytest
 import pymupdf
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "app"))
 from covers import ensure_cover, store_cover, cover_path, COVER_SIZE, MAX_COVER_BYTES
 from server import App
 from test_app import request

@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "app"))
 from articles import ArticleError, extract_html, download_article_images
 from epub import make_epub
 from test_articles_delivery import STORY

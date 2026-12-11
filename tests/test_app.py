@@ -15,7 +15,7 @@ import zipfile
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "app"))
 from epub import make_epub
 from server import App, Handler, demo_pdf, VERSION
 
