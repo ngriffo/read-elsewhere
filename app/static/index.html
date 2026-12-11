@@ -20,7 +20,7 @@
     <section id="welcome" class="welcome" aria-label="Convert a source">
       <div class="import-tabs" role="tablist" aria-label="Source">
         <button id="article-tab" class="import-tab" type="button" role="tab" aria-selected="true" aria-controls="article-import">URL</button>
-        <button id="pdf-tab" class="import-tab" type="button" role="tab" aria-selected="false" aria-controls="pdf-import" tabindex="-1">PDF</button>
+        <button id="pdf-tab" class="import-tab" type="button" role="tab" aria-selected="false" aria-controls="pdf-import" tabindex="-1">File</button>
       </div>
       <div id="article-import" role="tabpanel" aria-labelledby="article-tab">
         <form id="article-form">
@@ -32,8 +32,9 @@
         </details>
       </div>
       <div id="pdf-import" role="tabpanel" aria-labelledby="pdf-tab" hidden>
-        <label id="drop-zone" class="drop-zone" for="file-input" tabindex="0" role="button" aria-label="Choose a PDF"><span>Drop or <u>click</u></span><small>Up to 100 MB</small></label>
-        <input id="file-input" class="visually-hidden" type="file" accept=".pdf,application/pdf" tabindex="-1">
+        <label id="drop-zone" class="drop-zone" for="file-input" tabindex="0" role="button" aria-label="Choose a reading file"><span>Drop or <u>click</u></span><small>Documents and ebooks · Up to 100 MB</small></label>
+        <input id="file-input" class="visually-hidden" type="file" accept=".pdf,.epub,.txt,.html,.htm,.docx,.md,.markdown,.rtf,.fdx,.fountain,.azw,.azw3,.azw4,.mobi,.prc,.pdb,.lit,.lrf,.fb2,.fbz,.odt,.htmlz,.txtz,.pml,.pmlz,.rb,.snb,.tcr,.chm,.djvu,.cbz,.cbr,.cb7,.cbc,.kepub" tabindex="-1">
+        <details class="advanced"><summary>File types</summary><div class="advanced-content"><p>PDF, EPUB, MOBI, AZW/AZW3/AZW4, PRC, DOCX, TXT, HTML, Markdown, RTF, Final Draft (.fdx), and Fountain.</p><p>Other legacy formats—including FB2, LIT, and LRF—use Calibre when installed in Applications. Protected books need an unprotected copy.</p></div></details>
         <details class="advanced"><summary>PDF options</summary><div class="advanced-content">
           <div class="option-row"><label for="layout">Layout</label><select id="layout"><option value="auto">Automatic</option><option value="single">One column</option><option value="two">Two columns</option></select></div>
           <label class="check-row"><input id="remove-headers" type="checkbox" checked><span>Remove repeated headers and page numbers</span></label>

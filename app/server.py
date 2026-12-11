@@ -21,12 +21,13 @@ from engine import extract_book, ocr_status
 from epub import make_epub, filename
 from importer import import_url, SourceChoiceRequired
 from mail_delivery import get_preferences, save_preferences, deliver, DeliveryError, mail_accounts
+from file_imports import import_file, file_kind
 from text_blocks import normalize_blocks
 from covers import ensure_cover, store_cover, cover_path, MAX_COVER_BYTES
 from source_fetch import fetch_resource
 
 ROOT = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
-VERSION = '1.4.2'
+VERSION = '1.5.0'
 SAMPLE_URL = 'http://www.lynchnet.com/lh/lhpremiere.html'
 MAX_UPLOAD = 100 * 1024 * 1024
 # MuPDF has process-global state: keep all PDF work on one dedicated worker.
@@ -70,7 +71,7 @@ class App:
             return book
         return pdf_call(convert)
 
-    def job(self, source, options=None, pdf_data=None, text_data=None, send_on_ready=False, original_url=None, sample=False):
+    def job(self, source, options=None, pdf_data=None, text_data=None, send_on_ready=False, original_url=None, sample=False, file_data=None):
         with self.lock:
             active = sum(j['status'] == 'processing' for j in self.jobs.values())
             if active >= 3:
@@ -91,6 +92,8 @@ class App:
                     paragraphs = [p.strip() for p in re.split(r'\n\s*\n', text_data['text']) if p.strip()]
                     blocks = [{'id': 'text-%d' % i, 'kind': 'paragraph', 'text': p, 'page': 1} for i, p in enumerate(paragraphs)]
                     book = {'title': title, 'author': '', 'language': 'en', 'source_name': 'Pasted text', 'source_type': 'article', 'source_url': '', 'page_count': 1, 'blocks': blocks, 'warnings': [], 'stats': {'words': len(text_data['text'].split()), 'paragraphs': len(blocks), 'pages': 1, 'images': 0}}
+                elif file_data is not None:
+                    book = import_file(source, file_data, directory, self.convert_pdf, options or {}, progress)
                 elif pdf_data is not None:
                     path = directory / 'source.pdf'
                     path.write_bytes(pdf_data)
@@ -381,17 +384,14 @@ class Handler(BaseHTTPRequestHandler):
             elif path == '/api/books' and method == 'POST':
                 query = parse_qs(url.query)
                 source = Path(query.get('filename', ['Book.pdf'])[0]).name[:250]
-                if self.headers.get_content_type() != 'application/pdf':
-                    raise ValueError('Choose a PDF file to upload.')
                 data = self.body(MAX_UPLOAD)
-                if b'%PDF-' not in data[:1024]:
-                    raise ValueError('That file does not appear to be a PDF.')
+                kind = file_kind(source, data)
                 options = {k: query.get(k, [default])[0] for k, default in [('layout', 'auto'), ('ocr', 'auto')]}
                 for key in ('remove_headers', 'dehyphenate', 'include_images'):
                     options[key] = query.get(key, ['true'])[0] == 'true'
                 for key in ('start_page', 'end_page'):
                     options[key] = int(query.get(key, ['0' if key == 'end_page' else '1'])[0])
-                self.reply(202, {'job_id': self.app.job(source, options, data, send_on_ready=query.get('send_on_ready', ['false'])[0] == 'true')})
+                self.reply(202, {'job_id': self.app.job(source, options if kind == 'pdf' else {}, file_data=data)})
             elif path == '/api/articles' and method == 'POST':
                 data = self.json_body()
                 link = data.get('url', '')
@@ -573,4 +573,7 @@ def main():
 
 
 if __name__ == '__main__':
+    if len(sys.argv) == 4 and sys.argv[1] == '--unpack-kindle':
+        from kindle_reader import unpack
+        sys.exit(unpack(Path(sys.argv[2]), Path(sys.argv[3])))
     main()

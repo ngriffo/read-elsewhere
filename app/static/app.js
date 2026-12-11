@@ -25,14 +25,14 @@ function pdfSettings(){
   if(!Number.isInteger(start)||start<1||!Number.isInteger(end)||end<0||(end&&end<start))throw new Error('Choose a valid page range.');
   return new URLSearchParams({layout:$('layout').value,remove_headers:String($('remove-headers').checked),dehyphenate:String($('dehyphenate').checked),include_images:String($('include-images').checked),ocr:$('ocr').checked?'auto':'off',start_page:String(start),end_page:String(end)});
 }
-async function beginPDF(file,demo=false){
+async function beginFile(file,demo=false){
   if(state.busy)return;let query;
-  try{query=pdfSettings();if(!demo){if(!file)return;if(!/\.pdf$/i.test(file.name)&&file.type!=='application/pdf')throw new Error('Choose a PDF file.');if(!file.size||file.size>100*1024*1024)throw new Error('Choose a non-empty PDF under 100 MB.');query.set('filename',file.name);}}
+  try{if(!demo&&!file)return;query=demo||/\.pdf$/i.test(file.name)?pdfSettings():new URLSearchParams();if(!demo){if(!/\.(pdf|epub|txt|html?|docx|md|markdown|rtf|fdx|fountain|azw|azw3|azw4|mobi|prc|pdb|lit|lrf|fb2|fbz|odt|htmlz|txtz|pml|pmlz|rb|snb|tcr|chm|djvu|cbz|cbr|cb7|cbc|kepub)$/i.test(file.name))throw new Error('Unsupported file type. Export it as EPUB, DOCX, PDF, FDX, or text and try again.');if(!file.size||file.size>100*1024*1024)throw new Error('Choose a non-empty file under 100 MB.');query.set('filename',file.name);}}
   catch(error){showError(error.message);return;}
-  const generation=startProgress(demo?'Opening sample…':'Reading PDF…');
+  const generation=startProgress(demo?'Opening sample…':'Reading file…');
   try{
     const send=demo?false:await importPreferences();query.set('send_on_ready',String(send));
-    const response=await request(demo?'/api/demo':`/api/books?${query}`,demo?{}:{method:'POST',headers:{'Content-Type':'application/pdf'},body:file});
+    const response=await request(demo?'/api/demo':`/api/books?${query}`,demo?{}:{method:'POST',headers:{'Content-Type':file.type||'application/octet-stream'},body:file});
     const job=await response.json();if(!job.job_id)throw new Error('The import could not start.');await pollJob(job.job_id,generation);
   }catch(error){if(generation===state.generation){showView('welcome');showError(error.message);}}
   finally{if(generation===state.generation){state.busy=false;$('file-input').value='';}}
@@ -347,11 +347,11 @@ $('text-form').addEventListener('submit',async event=>{
   try{const send=await importPreferences();const job=await(await request('/api/text',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:$('text-title').value.trim(),text,send_on_ready:send})})).json();if(!job.job_id)throw new Error('The import could not start.');await pollJob(job.job_id,generation);}
   catch(error){if(generation===state.generation){showView('welcome');showError(error.message);}}finally{if(generation===state.generation)state.busy=false;}
 });
-$('file-input').addEventListener('change',event=>beginPDF(event.target.files[0]));
+$('file-input').addEventListener('change',event=>beginFile(event.target.files[0]));
 $('drop-zone').addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();$('file-input').click();}});
 for(const name of ['dragenter','dragover'])$('drop-zone').addEventListener(name,event=>{event.preventDefault();event.stopPropagation();$('drop-zone').classList.add('dragging');});
 for(const name of ['dragleave','drop'])$('drop-zone').addEventListener(name,event=>{event.preventDefault();event.stopPropagation();$('drop-zone').classList.remove('dragging');});
-$('drop-zone').addEventListener('drop',event=>{if(event.dataTransfer.files.length>1){showError('Choose one PDF at a time.');return;}beginPDF(event.dataTransfer.files[0]);});
+$('drop-zone').addEventListener('drop',event=>{if(event.dataTransfer.files.length>1){showError('Choose one file at a time.');return;}beginFile(event.dataTransfer.files[0]);});
 window.addEventListener('dragover',event=>event.preventDefault());window.addEventListener('drop',event=>event.preventDefault());
 for(const type of ['article','pdf']){$(`${type}-tab`).addEventListener('click',()=>setImportTab(type));$(`${type}-tab`).addEventListener('keydown',event=>{if(['ArrowLeft','ArrowRight'].includes(event.key)){event.preventDefault();const next=type==='article'?'pdf':'article';setImportTab(next);$(`${next}-tab`).focus();}});}
 $('try-sample').addEventListener('click',beginSample);$('dismiss-error').addEventListener('click',()=>$('error-banner').hidden=true);$('previous-page').addEventListener('click',()=>goPage(state.page-1));$('next-page').addEventListener('click',()=>goPage(state.page+1));$('page-number').addEventListener('change',event=>goPage(Number(event.target.value)));$('page-number').addEventListener('keydown',event=>{if(event.key==='Enter')goPage(Number(event.target.value));});

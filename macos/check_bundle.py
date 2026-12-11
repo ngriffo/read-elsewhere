@@ -6,6 +6,7 @@ import sys
 import tempfile
 import time
 import urllib.request
+import urllib.parse
 import io
 import zipfile
 import plistlib
@@ -54,7 +55,48 @@ with tempfile.TemporaryDirectory() as folder:
         with zipfile.ZipFile(io.BytesIO(payload)) as epub:
             assert epub.testzip() is None
             assert epub.read('mimetype') == b'application/epub+zip'
-        print('Packaged app passed: architecture, startup, OCR availability, clean settings, EPUB export.')
+        # Exercise the frozen parsers, including the separate Kindle worker.
+        # Source-level tests cannot catch missing PyInstaller modules or data.
+        fixtures = Path(__file__).resolve().parents[1] / 'tests/fixtures'
+        prose = 'The first sentence stays at the beginning. The final sentence stays at the end.'
+        samples = {
+            'reading.epub': payload,
+            'reading.txt': prose.encode(),
+            'reading.html': ('<html><body><p>'+prose+'</p></body></html>').encode(),
+            'reading.md': ('# Reading\n\n'+prose+'\n\n| A | B |\n|---|---|\n| One | Two |').encode(),
+            'reading.rtf': ('{\\rtf1 '+prose+'}').encode(),
+            'reading.fountain': ('INT. ROOM - DAY\n\n'+prose).encode(),
+            'reading.fdx': ('<FinalDraft><Content><Paragraph><Text>'+prose+'</Text></Paragraph></Content></FinalDraft>').encode(),
+        }
+        word = io.BytesIO()
+        with zipfile.ZipFile(word, 'w') as z:
+            z.writestr('[Content_Types].xml', '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>')
+            z.writestr('_rels/.rels', '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="r1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>')
+            z.writestr('word/document.xml', '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>'+prose+'</w:t></w:r></w:p></w:body></w:document>')
+        samples['reading.docx'] = word.getvalue()
+        for suffix in ('mobi', 'azw3'):
+            samples['reading.'+suffix] = (fixtures/('reading.'+suffix)).read_bytes()
+        for filename, data in samples.items():
+            upload = urllib.request.Request(base+'/api/books?filename='+urllib.parse.quote(filename), data=data,
+                headers={'Content-Type':'application/octet-stream', 'X-ReadElsewhere':'1'})
+            with urllib.request.urlopen(upload, timeout=30) as response:
+                job = json.load(response)['job_id']
+            deadline = time.monotonic()+90
+            while True:
+                status = request('/api/jobs/'+job)
+                if status['status']=='complete':
+                    break
+                assert status['status']=='processing', (filename, status)
+                assert time.monotonic()<deadline, filename
+                time.sleep(.1)
+            exported = request('/api/books/'+job+'/export', {})
+            with zipfile.ZipFile(io.BytesIO(exported)) as epub:
+                assert epub.testzip() is None
+                body = b' '.join(epub.read(n) for n in epub.namelist() if n.endswith('.xhtml'))
+                expected = b'A reading copy prepared locally' if filename.endswith('.epub') else prose.encode()
+                assert expected in body, filename
+            print('Packaged import passed:', filename)
+        print('Packaged app passed: architecture, startup, OCR availability, clean settings, file imports and EPUB export.')
     finally:
         process.terminate()
         process.wait(timeout=15)

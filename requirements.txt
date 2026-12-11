@@ -2,3 +2,7 @@ PyMuPDF==1.26.5
 trafilatura==2.0.0
 certifi>=2025.1.31
 Pillow>=10,<12
+mammoth==1.13.1
+Markdown==3.9
+striprtf==0.0.35
+mobi==0.4.1

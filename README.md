@@ -38,9 +38,18 @@
 
   USE ....................................................
 
-  Paste a link or drop a PDF. Review, then save an EPUB
+  Paste a link or drop a document. Review, then save an EPUB
   or send to Kindle.
 
+
+  FILES ..................................................
+
+  PDF, EPUB, MOBI, AZW/AZW3/AZW4, PRC, DOCX, TXT, HTML,
+  Markdown, RTF, FDX, Fountain. No extra app needed.
+  Other legacy formats (FB2, LIT, LRF, and more) use
+  Calibre if installed in Applications.
+  Protected books need an unprotected copy.
+  Screenplays are reflowed; original page layout may change.
 
   KINDLE SETUP ...........................................
 

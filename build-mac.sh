@@ -21,7 +21,7 @@ export PYINSTALLER_CONFIG_DIR="$READELSEWHERE_BUILD/pyinstaller-cache"
   --add-binary "$READELSEWHERE_BUILD/native/readelsewhere-webreader:." \
   --collect-data trafilatura --collect-data justext --collect-data certifi \
   --collect-data htmldate --collect-data dateparser \
-  --collect-submodules encodings \
+  --collect-submodules encodings --collect-submodules markdown.extensions --collect-data mammoth \
   --hidden-import trafilatura --hidden-import lxml.etree --hidden-import PIL.Image --hidden-import browser_reader \
   "$READELSEWHERE_SOURCE/app/server.py"
 READELSEWHERE_STAGING_PARENT="$(mktemp -d "${TMPDIR:-/tmp}/readelsewhere-build.XXXXXX")"

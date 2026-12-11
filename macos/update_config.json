@@ -1,6 +1,6 @@
 {
-  "version": "1.4.2",
-  "build": "12",
+  "version": "1.5.0",
+  "build": "13",
   "public_key": "ZhuQUFcoqpPaHY6VezglOAZCcBR55UnzTxVgHpuj9xQ=",
   "repository": "ngriffo/read-elsewhere"
 }
