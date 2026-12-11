@@ -21,9 +21,10 @@ jobs:
           .venv/bin/python -m pip install pytest
           .venv/bin/python -m pytest tests/test_app.py tests/test_cover_images.py tests/test_epub_covers.py tests/test_mail_delivery.py -q
           .venv/bin/python macos/check_bundle.py "../Read Elsewhere.app" x86_64
+          cp "../Read Elsewhere-macOS.zip" Read.Elsewhere-Intel-macOS.zip
       - name: Upload Intel download
         uses: actions/upload-artifact@v4
         with:
           name: Read-Elsewhere-Intel
-          path: ../Read Elsewhere-macOS.zip
+          path: Read.Elsewhere-Intel-macOS.zip
           if-no-files-found: error

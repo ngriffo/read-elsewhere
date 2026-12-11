@@ -12,8 +12,10 @@
   --------------------------------------------------------
 
   <a href="https://github.com/ngriffo/read-elsewhere/releases/latest/download/Read.Elsewhere-macOS.zip">[ APPLE SILICON DOWNLOAD ]</a>
-  Apple Silicon / macOS 11.3+
-  Intel build coming soon.
+  <a href="https://github.com/ngriffo/read-elsewhere/releases/latest/download/Read.Elsewhere-Intel-macOS.zip">[ INTEL DOWNLOAD ]</a>
+  macOS 11.3+
+  Apple menu &gt; About This Mac: M-series = Apple Silicon;
+  Intel processor = Intel download.
 
   FIRST OPEN .............................................
 
