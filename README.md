@@ -9,6 +9,11 @@
 
   articles + PDFs -&gt; EPUB / Kindle
 
+</pre>
+
+![Read Elsewhere showing the sample article, cover editor, and EPUB and Kindle controls](docs/screenshot.jpg)
+
+<pre>
   --------------------------------------------------------
 
   <a href="https://github.com/ngriffo/read-elsewhere/releases/latest/download/Read.Elsewhere-macOS.zip">[ APPLE SILICON DOWNLOAD ]</a>
