@@ -13,3 +13,5 @@ main { min-height: calc(100svh - 70px); }
 #status:empty { display:none; }
 #preferences input, #pasteForm input, #pasteForm textarea { font-size:16px; }
 .sample-row { padding-bottom:env(safe-area-inset-bottom); }
+
+#bookCover { display:block; width:min(45vw,180px); height:auto; margin:22px 0 14px; border:1px solid var(--line); }

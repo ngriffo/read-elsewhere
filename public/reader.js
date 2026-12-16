@@ -8,8 +8,12 @@ function tab(files) {
 }
 el('urlTab').onclick = () => tab(false);
 el('fileTab').onclick = () => tab(true);
-function review(file, title, author, preview) {
+function review(file, title, author, preview, cover) {
   attachment = file;
+  const image = el('bookCover');
+  image.hidden = !cover;
+  if (cover) image.src = 'data:image/jpeg;base64,' + cover;
+  else image.removeAttribute('src');
   downloadURL = URL.createObjectURL(file);
   el('save').href = downloadURL;
   el('save').download = file.name;
@@ -41,7 +45,7 @@ async function prepare(file) {
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw Error(data.error || 'This source could not be prepared. Try the Mac app.');
     const bytes = Uint8Array.from(atob(data.epub), ch => ch.charCodeAt(0));
-    review(new File([bytes], data.filename, {type:'application/epub+zip'}),data.title,data.author,data.preview);
+    review(new File([bytes], data.filename, {type:'application/epub+zip'}),data.title,data.author,data.preview,data.cover);
     el('status').textContent = '';
   } catch (error) { el('status').textContent = error.message; }
   finally { busy = false; }
@@ -62,7 +66,7 @@ el('back').onclick = () => {
 el('sample').onclick = () => {
   if (busy) return;
   tab(false);
-  el('article-url').value = 'https://www.lynchnet.com/lh/lhpremiere.html';
+  el('article-url').value = 'http://www.lynchnet.com/lh/lhpremiere.html';
   prepare();
 };
 el('pasteForm').onsubmit = event => {

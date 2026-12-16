@@ -39,7 +39,15 @@ async function initializeMail() {
   mail = client;
   el('connect').hidden = false;
 }
-initializeMail().catch(() => {});
+const appleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+if (appleMobile) {
+  el('iphoneSetup').hidden = false;
+  el('preferences').hidden = true;
+  el('openSettings').textContent = 'Kindle setup';
+} else {
+  initializeMail().catch(() => {});
+}
 el('connect').onclick = async () => {
   try {
     const result = await mail.loginPopup({scopes, prompt:'select_account'});
@@ -49,6 +57,19 @@ el('connect').onclick = async () => {
 };
 el('send').onclick = async () => {
   if (!attachment) return;
+  if (appleMobile) {
+    if (!navigator.canShare?.({files:[attachment]})) {
+      el('hint').textContent = 'Save the EPUB, then share it from Files to the Send EPUB to Kindle shortcut.';
+      return;
+    }
+    el('hint').textContent = 'Choose Send EPUB to Kindle. First time? Add the shortcut in Kindle setup.';
+    try {
+      await navigator.share({files:[attachment]});
+    } catch (error) {
+      if (error.name !== 'AbortError') el('status').textContent = 'Save the EPUB and share it from Files.';
+    }
+    return;
+  }
   if (!savedAddress) {
     el('settings').showModal();
     el('address').focus();
