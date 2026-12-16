@@ -69,4 +69,4 @@ jobs:
           VERSION=$(python3 -c 'import json; print(json.load(open("macos/update_config.json"))["version"])')
           test "$GITHUB_REF_NAME" = "v$VERSION"
           python3 macos/publish_updates.py release --sparkle work/sparkle --verifier work/verify-update
-          gh release create "$GITHUB_REF_NAME" release/*.zip release/*.xml --verify-tag --title "Read Elsewhere $VERSION" --notes "Send to Kindle now sends the original uploaded EPUB when you leave the book unchanged."
+          gh release create "$GITHUB_REF_NAME" release/*.zip release/*.xml --verify-tag --title "Read Elsewhere $VERSION" --notes "Added the stretched READ. elsewhere title to the Mac homepage."

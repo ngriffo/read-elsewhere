@@ -13,14 +13,3 @@ main { min-height: calc(100svh - 70px); }
 #status:empty { display:none; }
 #preferences input, #pasteForm input, #pasteForm textarea { font-size:16px; }
 .sample-row { padding-bottom:env(safe-area-inset-bottom); }
-.reading-title {
-  display:flex;
-  align-items:baseline;
-  justify-content:center;
-  gap:.35rem;
-  margin:0 0 clamp(30px,6svh,56px);
-  padding-top:12px;
-  font:normal 25px/1 var(--serif);
-}
-.reading-title-main { display:inline-block; transform:scaleY(1.95); transform-origin:center 80%; letter-spacing:-.055em; }
-.reading-title-sub { font-size:17px; font-style:italic; }

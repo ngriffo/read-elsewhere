@@ -162,3 +162,15 @@ main{min-height:calc(100vh - 70px);display:flex;flex-direction:column}
 
 /* Give source entry breathing room without a display title. */
 .welcome{padding-top:clamp(28px,7vh,72px)}
+
+.reading-title {
+  display:flex;
+  align-items:baseline;
+  justify-content:center;
+  gap:.35rem;
+  margin:0 0 clamp(30px,6svh,56px);
+  padding-top:12px;
+  font:normal 25px/1 var(--serif);
+}
+.reading-title-main { display:inline-block; transform:scaleY(1.95); transform-origin:center 80%; letter-spacing:-.055em; }
+.reading-title-sub { font-size:17px; font-style:italic; }
