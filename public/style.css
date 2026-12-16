@@ -22,5 +22,5 @@ main { min-height: calc(100svh - 70px); }
   padding-top:12px;
   font:normal 25px/1 var(--serif);
 }
-.reading-title-main { display:inline-block; transform:scaleY(1.45); transform-origin:center 80%; letter-spacing:-.055em; }
+.reading-title-main { display:inline-block; transform:scaleY(1.95); transform-origin:center 80%; letter-spacing:-.055em; }
 .reading-title-sub { font-size:17px; font-style:italic; }
