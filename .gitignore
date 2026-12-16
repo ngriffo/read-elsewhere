@@ -22,3 +22,4 @@ kindle.json
 settings.json
 *.pem
 *.key
+.vercel/

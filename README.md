@@ -9,7 +9,13 @@
 
   <a href="https://github.com/ngriffo/read-elsewhere/releases/latest/download/Read.Elsewhere-macOS.zip">[ APPLE SILICON DOWNLOAD ]</a>
   <a href="https://github.com/ngriffo/read-elsewhere/releases/latest/download/Read.Elsewhere-Intel-macOS.zip">[ INTEL DOWNLOAD ]</a>
-  macOS 11.3+
+  <a href="https://read-elsewhere.vercel.app">[ OPEN ON YOUR PHONE ]</a>
+
+  Web: prepare a link or upload a document under 4 MB.
+  Links and uploaded documents are processed on Vercel.
+  An existing EPUB stays on your device for sharing.
+
+  Mac downloads: macOS 11.3+
   Apple menu &gt; About This Mac: M-series = Apple Silicon;
   Intel processor = Intel download.
 

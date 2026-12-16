@@ -1,0 +1,1 @@
+{"framework":null,"outputDirectory":"public","functions":{"api/prepare.py":{"includeFiles":"app/**","maxDuration":60}}}

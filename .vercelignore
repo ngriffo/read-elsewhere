@@ -1,0 +1,14 @@
+.git
+.venv
+tests
+docs
+macos
+work
+**/__pycache__
+.pytest_cache
+*.log
+.env*
+*.pem
+*.key
+kindle.json
+settings.json
