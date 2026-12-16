@@ -1,7 +1,62 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Read Elsewhere</title><link rel="stylesheet" href="/style.css"><script src="/reader.js" defer></script></head>
-<body><main><section id="home"><nav aria-label="Source"><button id="urlTab" aria-pressed="true">URL</button><button id="fileTab" aria-pressed="false">File</button></nav>
-<form id="link"><input id="url" type="url" placeholder="Paste a link." required aria-label="Article URL"><button>Prepare →</button></form>
-<div id="upload" hidden><label>Drop or <u>click</u><input id="file" type="file" accept=".epub,.pdf,.txt,.md,.markdown,.html,.htm,.rtf,.docx,.fdx,.fountain"></label><small>EPUB, PDF, and documents</small></div></section>
-<section id="review" hidden><button id="back">← New</button><h1 id="title"></h1><p id="author"></p><div class="actions"><button id="share">Share EPUB</button><a id="save" download>Save EPUB</a></div><small id="hint"></small><article id="preview"></article></section>
-<p id="status" role="status"></p></main><footer><a href="https://github.com/ngriffo/read-elsewhere">Mac app</a></footer></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Read Elsewhere</title>
+  <link rel="stylesheet" href="/mac.css">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/reader.js" defer></script>
+  <script src="/delivery.js" defer></script>
+</head>
+<body>
+  <header class="masthead"><div class="masthead-actions">
+    <button id="openSettings" class="text-button">Set up Kindle</button>
+    <button id="theme" class="text-button">Dark</button>
+  </div></header>
+  <main>
+    <section class="welcome" id="home">
+      <h1 class="reading-title"><span class="reading-title-main">READ.</span> <span class="reading-title-sub">elsewhere</span></h1>
+      <nav class="import-tabs" aria-label="Source">
+        <button class="import-tab" id="urlTab" aria-pressed="true">URL</button>
+        <button class="import-tab" id="fileTab" aria-pressed="false">File</button>
+      </nav>
+      <div id="urlPanel">
+        <form id="link" class="url-row">
+          <input id="article-url" type="url" placeholder="Paste a link." aria-label="Article URL" required>
+          <button class="button" type="submit">Prepare</button>
+        </form>
+        <details class="paste-text"><summary>Paste text</summary>
+          <form id="pasteForm"><label for="pasteTitle">Title</label><input id="pasteTitle" maxlength="200">
+            <label for="pasteBody">Text</label><textarea id="pasteBody" rows="6" required></textarea>
+            <button class="button">Prepare</button>
+          </form>
+        </details>
+      </div>
+      <div id="upload" hidden>
+        <label class="drop-zone"><span>Drop or <u>click</u></span>
+          <small>Documents and ebooks</small>
+          <input id="file" type="file" aria-label="Choose a reading file" accept=".epub,.pdf,.txt,.md,.markdown,.html,.htm,.rtf,.docx,.fdx,.fountain">
+        </label>
+      </div>
+      <div class="sample-row"><button id="sample" class="text-button">Click for sample</button></div>
+    </section>
+    <section id="review" hidden>
+      <button class="text-button" id="back">← New</button>
+      <h1 id="title"></h1><p id="author"></p>
+      <div class="actions"><button class="button button-primary" id="send">Send to Kindle</button>
+        <button class="button" id="share">Share EPUB</button><a class="button" id="save" download>Save EPUB</a></div>
+      <small id="hint"></small><article id="preview"></article>
+    </section>
+    <p id="status" role="status"></p>
+  </main>
+  <dialog id="settings" class="settings-dialog">
+    <div class="dialog-heading"><h2>Kindle settings</h2><button class="icon-button" id="closeSettings" aria-label="Close">×</button></div>
+    <form id="preferences"><label for="address">Kindle email</label>
+      <input id="address" type="email" required placeholder="name@kindle.com">
+      <div class="dialog-footer"><button class="button button-primary">Save</button></div>
+    </form>
+    <button class="text-button" id="connect" hidden>Connect Hotmail / Outlook</button>
+    <a class="text-button" href="https://github.com/ngriffo/read-elsewhere">Mac app</a>
+  </dialog>
+</body></html>

@@ -1,7 +1,7 @@
 const el = id => document.getElementById(id);
 let attachment, downloadURL, busy = false;
 function tab(files) {
-  el('link').hidden = files;
+  el('urlPanel').hidden = files;
   el('upload').hidden = !files;
   el('urlTab').setAttribute('aria-pressed', String(!files));
   el('fileTab').setAttribute('aria-pressed', String(files));
@@ -18,7 +18,8 @@ function review(file, title, author, preview) {
   el('preview').textContent = preview || '';
   const canShare = navigator.canShare?.({files:[file]});
   el('share').hidden = !canShare;
-  el('hint').textContent = canShare ? 'Choose Kindle or Mail in the share sheet.' : 'Save the EPUB, then attach it to an email to your Kindle.';
+  el('hint').textContent = '';
+  el('send').disabled = false;
   el('home').hidden = true;
   el('review').hidden = false;
 }
@@ -35,7 +36,7 @@ async function prepare(file) {
     if (file && file.size > 4000000) throw Error('Choose a document under 4 MB, or use the Mac app.');
     const response = await fetch('/api/prepare' + (file ? '?name='+encodeURIComponent(file.name) : ''), {
       method:'POST', headers:{'Content-Type':file ? 'application/octet-stream' : 'application/json'},
-      body:file || JSON.stringify({url:el('url').value})
+      body:file || JSON.stringify({url:el('article-url').value})
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw Error(data.error || 'This source could not be prepared. Try the Mac app.');
@@ -57,3 +58,31 @@ el('back').onclick = () => {
   URL.revokeObjectURL(downloadURL); attachment = null;
   el('file').value = ''; el('review').hidden = true; el('home').hidden = false; el('status').textContent = '';
 };
+
+el('sample').onclick = () => {
+  if (busy) return;
+  tab(false);
+  el('article-url').value = 'https://www.lynchnet.com/lh/lhpremiere.html';
+  prepare();
+};
+el('pasteForm').onsubmit = event => {
+  event.preventDefault();
+  const title = el('pasteTitle').value.trim() || 'Pasted text';
+  prepare(new File([el('pasteBody').value], title + '.txt', {type:'text/plain'}));
+};
+function setTheme(dark) {
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  el('theme').textContent = dark ? 'Light' : 'Dark';
+}
+let initialDark = matchMedia('(prefers-color-scheme: dark)').matches;
+try {
+  const saved = localStorage.getItem('readelsewhere.theme');
+  if (saved) initialDark = saved === 'dark';
+} catch {}
+setTheme(initialDark);
+el('theme').onclick = () => {
+  setTheme(document.documentElement.dataset.theme !== 'dark');
+  try { localStorage.setItem('readelsewhere.theme', document.documentElement.dataset.theme); } catch {}
+};
+el('openSettings').onclick = () => el('settings').showModal();
+el('closeSettings').onclick = () => el('settings').close();
