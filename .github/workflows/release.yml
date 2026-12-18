@@ -10,39 +10,27 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: macos-15
-            architecture: arm64
-            python_arch: arm64
-            asset: Read.Elsewhere-macOS.zip
-          - runner: macos-15-intel
-            architecture: x86_64
-            python_arch: x64
-            asset: Read.Elsewhere-Intel-macOS.zip
-    runs-on: ${{ matrix.runner }}
+    runs-on: macos-15
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-          architecture: ${{ matrix.python_arch }}
+          architecture: arm64
       - name: Build and test
         run: |
           python -m venv .venv
           bash build-mac.sh
           .venv/bin/python -m pip install pytest
           .venv/bin/python -m pytest tests -q
-          .venv/bin/python macos/check_bundle.py "../Read Elsewhere.app" "${{ matrix.architecture }}"
+          .venv/bin/python macos/check_bundle.py "../Read Elsewhere.app" "arm64"
           .venv/bin/python macos/check_sources.py "../Read Elsewhere.app"
-          cp "../Read Elsewhere-macOS.zip" "${{ matrix.asset }}"
+          cp "../Read Elsewhere-macOS.zip" "Read.Elsewhere-macOS.zip"
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.architecture }}
-          path: ${{ matrix.asset }}
+          name: arm64
+          path: Read.Elsewhere-macOS.zip
           if-no-files-found: error
   publish:
     needs: build
@@ -55,7 +43,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: release
-          merge-multiple: true
+          name: arm64
       - name: Prepare signing tools
         run: |
           python3 macos/fetch_sparkle.py work/sparkle
@@ -69,4 +57,4 @@ jobs:
           VERSION=$(python3 -c 'import json; print(json.load(open("macos/update_config.json"))["version"])')
           test "$GITHUB_REF_NAME" = "v$VERSION"
           python3 macos/publish_updates.py release --sparkle work/sparkle --verifier work/verify-update
-          gh release create "$GITHUB_REF_NAME" release/*.zip release/*.xml --verify-tag --title "Read Elsewhere $VERSION" --notes "Updated the app icon to match the READ. elsewhere title."
+          gh release create "$GITHUB_REF_NAME" release/Read.Elsewhere-macOS.zip release/appcast-arm64.xml --verify-tag --title "Read Elsewhere $VERSION" --notes "Updated the app icon to match the READ. elsewhere title."

@@ -6,7 +6,7 @@ import sys
 
 
 def configure(path, architecture, config):
-    if architecture not in ('arm64', 'x86_64'):
+    if architecture != 'arm64':
         raise ValueError('Unsupported Mac architecture')
     path = Path(path)
     info = plistlib.loads(path.read_bytes())

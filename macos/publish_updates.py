@@ -10,7 +10,7 @@ import zipfile
 
 SPARKLE = 'http://www.andymatuschak.org/xml-namespaces/sparkle'
 ET.register_namespace('sparkle', SPARKLE)
-ASSETS = {'arm64': 'Read.Elsewhere-macOS.zip', 'x86_64': 'Read.Elsewhere-Intel-macOS.zip'}
+ASSETS = {'arm64': 'Read.Elsewhere-macOS.zip'}
 
 
 def feed(config, architecture, archive, signature):

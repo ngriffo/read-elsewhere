@@ -20,7 +20,7 @@ def archive(tmp_path,arch):
     with zipfile.ZipFile(path,'w') as z: z.writestr('Read Elsewhere.app/Contents/Info.plist',info.read_bytes())
     return path,plistlib.loads(info.read_bytes())
 
-@pytest.mark.parametrize('arch',['arm64','x86_64'])
+@pytest.mark.parametrize('arch', ASSETS)
 def test_feed_and_bundle_match(tmp_path,arch):
     path,info=archive(tmp_path,arch)
     xml=ET.fromstring(feed(CONFIG,arch,path,'test-signature'))
@@ -43,8 +43,9 @@ def test_reject_wrong_architecture(tmp_path):
     with pytest.raises(ValueError,match='architecture'):feed(CONFIG,'x86_64',path,'signature')
 
 
-def test_reject_unsupported_architecture(tmp_path):
-    with pytest.raises(ValueError): configure(tmp_path/'unused','other',CONFIG)
+@pytest.mark.parametrize('arch', ['x86_64', 'other'])
+def test_reject_unsupported_architecture(tmp_path, arch):
+    with pytest.raises(ValueError): configure(tmp_path/'unused',arch,CONFIG)
 
 
 def test_server_and_bundle_version_agree():

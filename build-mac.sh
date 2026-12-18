@@ -1,6 +1,10 @@
 #!/bin/bash
 # Build a native-architecture, self-contained Mac app from this source folder.
 set -euo pipefail
+if [[ "$(uname -m)" != arm64 ]]; then
+  echo "Apple Silicon required. On Intel Macs, use https://read-elsewhere.vercel.app/" >&2
+  exit 1
+fi
 READELSEWHERE_SOURCE="$(cd -- "$(dirname -- "$0")" && pwd)"
 READELSEWHERE_BUILD="${READELSEWHERE_BUILD_DIR:-$READELSEWHERE_SOURCE/work/build-mac}"
 READELSEWHERE_OUTPUT="${READELSEWHERE_APP_OUTPUT:-$(dirname -- "$READELSEWHERE_SOURCE")/Read Elsewhere.app}"
