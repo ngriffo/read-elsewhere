@@ -7,5 +7,5 @@
       "maxDuration": 60
     }
   },
-  "buildCommand": "cp app/static/style.css public/mac.css"
+  "buildCommand": "cp app/static/style.css public/mac.css && cp app/static/icon.png public/icon.png"
 }

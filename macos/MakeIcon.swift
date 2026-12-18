@@ -31,4 +31,4 @@ for size in sizes {
         try bitmap.representation(using: .png, properties: [:])!.write(to: file)
     }
 }
-print("Rendered open book icon")
+print("Rendered Read Elsewhere icon")
