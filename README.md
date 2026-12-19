@@ -7,6 +7,8 @@
 <pre>
   --------------------------------------------------------
 
+  READ ELSEWHERE, by <a href="https://nicholasgriffo.com">Nicholas Griffo</a>
+
   <a href="https://github.com/ngriffo/read-elsewhere/releases/latest/download/Read.Elsewhere-macOS.zip">[ APPLE SILICON DOWNLOAD ]</a>
   <a href="https://read-elsewhere.vercel.app">[ OPEN IN BROWSER / INTEL MAC + PHONE ]</a>
 
