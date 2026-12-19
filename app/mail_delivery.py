@@ -1,4 +1,4 @@
-"""One-address Kindle setup using an account already configured in Apple Mail."""
+"""Reader preferences and delivery using an existing mail account."""
 import json
 import os
 from pathlib import Path
@@ -17,38 +17,52 @@ def _address(value):
     return value
 
 
-def get_preferences(directory, include_password=False):
-    directory = Path(directory)
-    smtp = load_settings(directory, include_password=include_password)
+def pocketbook_address(value):
+    address = str(value or '').strip()
+    if not re.fullmatch(r'[A-Za-z0-9._+-]+@pbsync\.com', address, re.I):
+        raise DeliveryError('Enter your Send-to-PocketBook address ending in @pbsync.com.')
+    return address
+
+
+def _saved(directory):
     try:
         saved = json.loads((directory / 'kindle.json').read_text())
     except (OSError, ValueError):
         saved = {}
     if not isinstance(saved, dict):
         saved = {}
+    return saved
+
+
+def get_preferences(directory, include_password=False):
+    directory = Path(directory)
+    saved = _saved(directory)
+    reader = saved.get('reader', 'kindle')
+    smtp = load_settings(directory, include_password=include_password and reader == 'kindle')
     method = saved.get('method', 'smtp' if smtp.get('host') else 'apple_mail')
-    return {**smtp, 'method': method, 'kindle_address': saved.get('kindle_address', smtp.get('kindle_address', '')),
+    return {**smtp, 'reader': reader, 'pocketbook_address': saved.get('pocketbook_address', ''),
+            'method': method, 'kindle_address': saved.get('kindle_address', smtp.get('kindle_address', '')),
             'mail_sender': saved.get('mail_sender', ''),
             'auto_send': False,
             'password_saved': smtp.get('password_configured', False),
-            'configured': bool(saved.get('kindle_address') or smtp.get('kindle_address'))}
+            'configured': reader != 'kindle' or bool(saved.get('kindle_address') or smtp.get('kindle_address'))}
 
 
 def save_preferences(directory, data):
-    method = data.get('method', 'apple_mail')
-    if method not in ('apple_mail', 'smtp'):
-        raise DeliveryError('Choose Apple Mail or an outgoing email server.')
-    address = _address(data.get('kindle_address'))
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
-    if method == 'smtp':
-        save_settings(directory, {**data, 'kindle_address': address})
-    settings = {'method': method, 'kindle_address': address, 'auto_send': False}
-    sender = str(data.get('mail_sender', '') or '').strip()
-    if sender:
-        if not re.fullmatch(r'[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+', sender) or len(sender) > 254:
-            raise DeliveryError('Choose a valid sending email address.')
-        settings['mail_sender'] = sender
+    reader = data.get('reader', 'kindle')
+    if reader not in ('kindle', 'kobo', 'pocketbook', 'books', 'epub'):
+        raise DeliveryError('Choose a reader.')
+    saved = _saved(directory)
+    if reader == 'kindle':
+        settings = _kindle_settings(directory, data)
+        if saved.get('pocketbook_address'):
+            settings['pocketbook_address'] = saved['pocketbook_address']
+    else:
+        settings = {**saved, 'reader': reader, 'auto_send': False}
+        if reader == 'pocketbook':
+            settings['pocketbook_address'] = pocketbook_address(data.get('pocketbook_address'))
     fd, name = tempfile.mkstemp(prefix='.kindle-', dir=str(directory))
     try:
         os.fchmod(fd, 0o600)
@@ -59,6 +73,22 @@ def save_preferences(directory, data):
         if os.path.exists(name):
             os.unlink(name)
     return get_preferences(directory)
+
+
+def _kindle_settings(directory, data):
+    method = data.get('method', 'apple_mail')
+    if method not in ('apple_mail', 'smtp'):
+        raise DeliveryError('Choose Apple Mail or an outgoing email server.')
+    address = _address(data.get('kindle_address'))
+    if method == 'smtp':
+        save_settings(directory, {**data, 'kindle_address': address})
+    settings = {'method': method, 'kindle_address': address, 'auto_send': False}
+    sender = str(data.get('mail_sender', '') or '').strip()
+    if sender:
+        if not re.fullmatch(r'[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+', sender) or len(sender) > 254:
+            raise DeliveryError('Choose a valid sending email address.')
+        settings['mail_sender'] = sender
+    return settings
 
 
 ACCOUNTS_SCRIPT = '''tell application "Mail"
@@ -128,9 +158,10 @@ end run
 def send_with_mail(payload, filename, title, preferences):
     if sys.platform != 'darwin':
         raise DeliveryError('Apple Mail delivery is available on macOS. Choose an outgoing email server in Advanced setup.')
-    destination = _address(preferences.get('kindle_address'))
+    pocketbook = preferences.get('reader') == 'pocketbook'
+    destination = pocketbook_address(preferences.get('pocketbook_address')) if pocketbook else _address(preferences.get('kindle_address'))
     if len(payload) > MAX_ATTACHMENT_BYTES:
-        raise DeliveryError('This EPUB is too large to email. Download it and use Amazon Send to Kindle instead.')
+        raise DeliveryError('This EPUB is too large to email. Save it and transfer it by USB.')
     title = re.sub(r'[\x00-\x1f]', ' ', str(title))[:500] or 'Your book'
     safe_name = Path(filename).name
     if not safe_name.lower().endswith('.epub'):
@@ -153,11 +184,16 @@ def send_with_mail(payload, filename, title, preferences):
         if 'READELSEWHERE_NO_ACCOUNT' in error:
             raise DeliveryError('Add your email account to Apple Mail once, then send again. No separate Read Elsewhere email password is needed.')
         raise DeliveryError('Mail could not send the book. Check your Mail account and Outbox, or use Advanced email setup.')
-    return {'status': 'queued', 'method': 'apple_mail', 'message': 'The EPUB was handed to Apple Mail for your Kindle. Delivery may take a few minutes; check Mail’s Outbox if it does not arrive.'}
+    device = 'PocketBook' if pocketbook else 'Kindle'
+    return {'status': 'queued', 'method': 'apple_mail', 'message': f'Queued in Apple Mail for your {device}.'}
 
 
 def deliver(payload, filename, title, directory):
     preferences = get_preferences(directory, include_password=True)
+    if preferences.get('reader') == 'pocketbook':
+        return send_with_mail(payload, filename, title, {**preferences, 'mail_sender': ''})
+    if preferences.get('reader', 'kindle') != 'kindle':
+        raise DeliveryError('Choose an email reader in Settings.')
     if preferences.get('method') == 'smtp':
         return send_epub(payload, filename, title, preferences)
     return send_with_mail(payload, filename, title, preferences)

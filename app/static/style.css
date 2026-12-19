@@ -174,3 +174,7 @@ main{min-height:calc(100vh - 70px);display:flex;flex-direction:column}
 }
 .reading-title-main { display:inline-block; transform:scaleY(1.95); transform-origin:center 80%; letter-spacing:-.055em; }
 .reading-title-sub { font-size:17px; font-style:italic; }
+
+#reader-choice, #pocket-address, #kindle-address, #mail-fields input {width:100%;font-size:16px}
+#kindle-fields {border:0;padding:0;margin:18px 0 0;min-width:0}
+#reader-help {font-size:13px}

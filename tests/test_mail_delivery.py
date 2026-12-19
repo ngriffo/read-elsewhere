@@ -162,3 +162,40 @@ def test_account_route_requires_local_mutation_header(monkeypatch, tmp_path):
         lookup.assert_called_once()
     finally:
         app.close()
+
+
+def test_reader_switch_preserves_addresses_and_routes_mail(tmp_path):
+    md.save_preferences(tmp_path, {'kindle_address': 'first@kindle.com'})
+    md.save_preferences(tmp_path, {'reader': 'pocketbook', 'pocketbook_address': 'second@pbsync.com'})
+    md.subprocess.run.side_effect = None
+    md.subprocess.run.return_value = SimpleNamespace(returncode=0)
+    md.deliver(b'epub', 'book.epub', 'Book', tmp_path)
+    assert md.subprocess.run.call_args.args[0][2] == 'second@pbsync.com'
+    md.save_preferences(tmp_path, {'reader': 'kobo'})
+    saved = md.get_preferences(tmp_path)
+    assert saved['reader'] == 'kobo'
+    assert saved['kindle_address'] == 'first@kindle.com'
+    assert saved['pocketbook_address'] == 'second@pbsync.com'
+    with pytest.raises(md.DeliveryError):
+        md.deliver(b'epub', 'book.epub', 'Book', tmp_path)
+    md.subprocess.run.assert_called_once()
+
+
+def test_kobo_never_overwrites_a_book(tmp_path):
+    from server import transfer_epub
+    device = tmp_path / 'KOBOeReader'
+    (device / '.kobo').mkdir(parents=True)
+    (device / '.kobo' / 'KoboReader.sqlite').touch()
+    transfer_epub('kobo', b'original', 'Book', tmp_path, tmp_path)
+    with pytest.raises(md.DeliveryError, match='already'):
+        transfer_epub('kobo', b'changed', 'Book', tmp_path, tmp_path)
+    assert (device / 'Book.epub').read_bytes() == b'original'
+
+
+def test_books_receives_epub(tmp_path):
+    from server import transfer_epub
+    md.subprocess.run.side_effect = None
+    transfer_epub('books', b'original', 'Book', tmp_path)
+    command = md.subprocess.run.call_args.args[0]
+    assert command[:3] == ['/usr/bin/open', '-b', 'com.apple.iBooks']
+    assert Path(command[3]).read_bytes() == b'original'

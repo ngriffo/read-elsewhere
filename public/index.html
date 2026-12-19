@@ -13,7 +13,7 @@
 </head>
 <body>
   <header class="masthead"><div class="masthead-actions">
-    <button id="openSettings" class="text-button">Set up Kindle</button>
+    <button id="openSettings" class="text-button">Settings</button>
     <button id="theme" class="text-button">Dark</button>
   </div></header>
   <main>
@@ -53,13 +53,21 @@
     <p id="status" role="status"></p>
   </main>
   <dialog id="settings" class="settings-dialog">
-    <div class="dialog-heading"><h2>Kindle settings</h2><button class="icon-button" id="closeSettings" aria-label="Close">×</button></div>
-    <section id="iphoneSetup" hidden>
-      <p>Add the shortcut and enter your Kindle address once. After reviewing a book, tap Send to Kindle and choose Send EPUB to Kindle.</p>
-      <a class="button" href="/Send%20EPUB%20to%20Kindle.shortcut" download>Add Apple Mail shortcut</a>
-    </section>
-    <form id="preferences"><label for="address">Kindle email</label>
-      <input id="address" type="email" required placeholder="name@kindle.com">
+    <div class="dialog-heading"><h2>Settings</h2><button class="icon-button" id="closeSettings" aria-label="Close">×</button></div>
+    <form id="preferences">
+      <label for="reader-choice">Reader</label>
+      <select id="reader-choice">
+        <option value="kindle">Kindle</option>
+        <option value="kobo">Kobo</option>
+        <option value="pocketbook">PocketBook</option>
+        <option value="books">Apple Books</option>
+        <option value="epub">Other / Save EPUB</option>
+      </select>
+      <p id="reader-help" class="field-help"></p>
+      <div id="mail-fields" hidden>
+        <label for="address">Reader email</label>
+        <input id="address" type="email">
+      </div>
       <div class="dialog-footer"><button class="button button-primary">Save</button></div>
     </form>
     <button class="text-button" id="connect" hidden>Connect Hotmail / Outlook</button>

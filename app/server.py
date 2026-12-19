@@ -5,6 +5,8 @@ from copy import deepcopy
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import mimetypes
+import os
+import subprocess
 from pathlib import Path
 import re
 import shutil
@@ -27,7 +29,7 @@ from covers import ensure_cover, store_cover, cover_path, MAX_COVER_BYTES
 from source_fetch import fetch_resource
 
 ROOT = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
-VERSION = '1.5.3'
+VERSION = '1.5.4'
 SAMPLE_URL = 'http://www.lynchnet.com/lh/lhpremiere.html'
 MAX_UPLOAD = 100 * 1024 * 1024
 # MuPDF has process-global state: keep all PDF work on one dedicated worker.
@@ -36,6 +38,38 @@ PDF_WORKER = ThreadPoolExecutor(max_workers=1, thread_name_prefix='readelsewhere
 
 def pdf_call(function, *args, **kwargs):
     return PDF_WORKER.submit(function, *args, **kwargs).result()
+
+
+def transfer_epub(reader, payload, title, directory, volumes=Path('/Volumes')):
+    name = filename(title)
+    if reader == 'books':
+        try:
+            path = Path(tempfile.mkdtemp(dir=directory)) / name
+            path.write_bytes(payload)
+            subprocess.run(['/usr/bin/open', '-b', 'com.apple.iBooks', str(path)], check=True, timeout=15)
+        except (OSError, subprocess.SubprocessError):
+            raise DeliveryError('Could not open Apple Books. Save the EPUB and open it in Books.') from None
+        return {'status': 'opened', 'message': 'Opened in Apple Books.'}
+
+    try:
+        devices = [volume for volume in volumes.iterdir()
+                   if not volume.is_symlink() and (volume / '.kobo' / 'KoboReader.sqlite').is_file()]
+        if len(devices) != 1:
+            raise DeliveryError('Connect one Kobo by USB, tap Connect on its screen, then try again.')
+        path = devices[0] / name
+        with path.open('xb') as stream:
+            try:
+                stream.write(payload)
+                stream.flush()
+                os.fsync(stream.fileno())
+            except OSError:
+                path.unlink(missing_ok=True)
+                raise
+    except FileExistsError:
+        raise DeliveryError('That title is already on your Kobo. Change the title to save a second copy.') from None
+    except OSError:
+        raise DeliveryError('Could not copy the EPUB. Check your Kobo connection and free space.') from None
+    return {'status': 'copied', 'message': 'Copied to Kobo. Eject it in Finder before unplugging.'}
 
 
 class App:
@@ -221,8 +255,9 @@ class App:
         if not isinstance(operation_id, str) or not re.fullmatch(r'[A-Za-z0-9_-]{16,80}', operation_id):
             raise ValueError('The send request is missing its identifier. Reload this reading copy before sending.')
         automatic = request.get('automatic') is True
-        edits = {key: value for key, value in request.items() if key not in ('operation_id', 'automatic')}
-        fingerprint = json.dumps({'edits': edits, 'automatic': automatic, 'cover': entry['book'].get('cover', {}).get('asset')}, sort_keys=True, ensure_ascii=False)
+        reader = request.get('reader', 'kindle')
+        edits = {key: value for key, value in request.items() if key not in ('operation_id', 'automatic', 'reader')}
+        fingerprint = json.dumps({'reader': reader, 'edits': edits, 'automatic': automatic, 'cover': entry['book'].get('cover', {}).get('asset')}, sort_keys=True, ensure_ascii=False)
         with self.lock:
             if self.closed or entry.get('deleted') or self.books.get(entry['book']['id']) is not entry:
                 raise ValueError('This reading copy is no longer open. Import it again before sending.')
@@ -235,7 +270,7 @@ class App:
             if entry.get('send_active'):
                 raise ValueError('A send is already in progress for this reading copy. Wait for its result before sending again.')
             record = {'fingerprint': fingerprint, 'result': {'ok': True, 'status': 'in_progress',
-                      'operation_id': operation_id, 'message': 'Sending to Kindle…'}}
+                      'operation_id': operation_id, 'message': 'Sending…'}}
             sends[operation_id] = record
             entry['send_active'] = operation_id
 
@@ -249,14 +284,20 @@ class App:
                     if self.closed or entry.get('deleted'):
                         raise ValueError('This reading copy was closed before delivery started.')
                     handoff_started = True
-                result = {'ok': True, **deliver(payload, name, title, self.config_dir)}
+                if reader != get_preferences(self.config_dir).get('reader', 'kindle'):
+                    raise DeliveryError('Reader changed. Check Settings and try again.')
+                if reader in ('books', 'kobo'):
+                    delivery = transfer_epub(reader, payload, title, entry['directory'])
+                else:
+                    delivery = deliver(payload, name, title, self.config_dir)
+                result = {'ok': True, **delivery}
         except DeliveryError as error:
             message = str(error)
             uncertain = handoff_started and bool(re.search(r'duplicate|could not be confirmed|did not finish', message, re.I))
             result = {'ok': False, 'status': 'uncertain' if uncertain else 'error', 'message': message}
         except Exception as error:
             result = {'ok': False, 'status': 'uncertain' if handoff_started else 'error',
-                      'message': ('Delivery could not be confirmed. Check your Kindle and Mail Outbox before sending again.'
+                      'message': ('Delivery could not be confirmed. Check your reader and Mail Outbox before sending again.'
                                   if handoff_started else str(error) if isinstance(error, ValueError)
                                   else 'The reading copy could not be prepared for delivery. Export it and try again.')}
         result['operation_id'] = operation_id
@@ -398,7 +439,7 @@ class Handler(BaseHTTPRequestHandler):
             elif path == '/api/settings' and method == 'PUT':
                 settings = save_preferences(self.app.config_dir, self.json_body())
                 storage = settings.get('password_storage', 'session')
-                self.reply(200, {'ok': True, **settings, 'message': 'Kindle address saved.'})
+                self.reply(200, {'ok': True, **settings, 'message': 'Settings saved.'})
             elif path == '/api/books' and method == 'POST':
                 query = parse_qs(url.query)
                 source = Path(query.get('filename', ['Book.pdf'])[0]).name[:250]
@@ -513,7 +554,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif method == 'POST' and action in ('export', 'send'):
                     edits = self.json_body()
                     if action == 'export':
-                        data, name, title = self.app.export(entry, edits)
+                        data, name, title = self.app.attachment(entry, edits)
                         from urllib.parse import quote
                         self.reply(200, data, 'application/epub+zip', {'Content-Disposition': "attachment; filename=book.epub; filename*=UTF-8''" + quote(name)})
                     else:

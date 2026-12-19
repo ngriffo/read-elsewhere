@@ -43,9 +43,11 @@
 
   USE ....................................................
 
-  Paste a link or drop a document. Review, then save an EPUB
-  or send to Kindle. Drop an EPUB and leave it unchanged
-  to send the original file.
+  Choose your reader once in Settings. Paste a link or drop
+  a file, then review and send. Unedited EPUBs stay intact.
+
+  Mac: Kindle or PocketBook by email, Kobo by USB, Apple
+  Books, or Save EPUB. Web: share or download the EPUB.
 
 
   FILES ..................................................

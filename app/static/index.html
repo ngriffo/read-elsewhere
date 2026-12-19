@@ -12,7 +12,7 @@
 <body>
   <header class="masthead">
     <div class="masthead-actions">
-      <button id="open-settings" class="text-button" type="button">Set up Kindle</button>
+      <button id="open-settings" class="text-button" type="button">Settings</button>
       <button id="theme-toggle" class="text-button" type="button">Dark</button>
     </div>
   </header>
@@ -92,7 +92,21 @@
     <p id="cover-search-status" class="field-help" role="status" hidden></p><div id="cover-results" class="cover-results" role="list" aria-label="Cover results"></div>
   </dialog>
   <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-title">
-    <form id="settings-form"><div class="dialog-heading"><h2 id="settings-title">Kindle address</h2><button id="close-settings" class="icon-button" type="button" aria-label="Close Kindle setup">×</button></div>
+    <form id="settings-form"><div class="dialog-heading"><h2 id="settings-title">Settings</h2><button id="close-settings" class="icon-button" type="button" aria-label="Close settings">×</button></div>
+      <label for="reader-choice">Reader</label>
+      <select id="reader-choice">
+        <option value="kindle">Kindle</option>
+        <option value="kobo">Kobo</option>
+        <option value="pocketbook">PocketBook</option>
+        <option value="books">Apple Books</option>
+        <option value="epub">Other / Save EPUB</option>
+      </select>
+      <p id="reader-help" class="field-help" hidden></p>
+      <div id="pocket-fields" hidden>
+        <label for="pocket-address">Send-to-PocketBook email</label>
+        <input type="email" id="pocket-address" placeholder="name@pbsync.com" required disabled>
+      </div>
+      <fieldset id="kindle-fields">
       <label for="kindle-address">1. Kindle email</label><input id="kindle-address" type="email" required placeholder="you@kindle.com" autocomplete="off">
       <p class="field-help"><a href="https://www.amazon.com/mycd" target="_blank" rel="noopener noreferrer">Find your Kindle address</a> under Preferences → Personal Document Settings.</p>
       <div id="apple-mail-setup" class="mail-setup">
@@ -113,6 +127,7 @@
           <div class="full-width"><label for="mail-password">App password</label><input id="mail-password" type="password" autocomplete="new-password"><p id="password-note" class="field-help"></p></div>
         </div>
       </div></details>
+      </fieldset>
       <p id="settings-error" class="settings-message" role="alert" hidden></p><div class="dialog-footer"><button id="test-kindle" class="button" type="submit">Save &amp; send test</button><button id="save-settings" class="button button-primary" type="submit">Save</button></div>
     </form>
   </dialog>

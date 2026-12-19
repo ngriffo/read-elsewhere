@@ -57,4 +57,4 @@ jobs:
           VERSION=$(python3 -c 'import json; print(json.load(open("macos/update_config.json"))["version"])')
           test "$GITHUB_REF_NAME" = "v$VERSION"
           python3 macos/publish_updates.py release --sparkle work/sparkle --verifier work/verify-update
-          gh release create "$GITHUB_REF_NAME" release/Read.Elsewhere-macOS.zip release/appcast-arm64.xml --verify-tag --title "Read Elsewhere $VERSION" --notes "Updated the app icon to match the READ. elsewhere title."
+          gh release create "$GITHUB_REF_NAME" release/Read.Elsewhere-macOS.zip release/appcast-arm64.xml --verify-tag --title "Read Elsewhere $VERSION" --notes "Choose Kindle, Kobo, PocketBook, Apple Books, or Save EPUB in Settings. Read Elsewhere remembers your choice. Apple Silicon only. Intel Mac users can use https://read-elsewhere.vercel.app/"

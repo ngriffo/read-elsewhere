@@ -16,7 +16,17 @@ function bookURL(suffix=''){return `/api/books/${encodeURIComponent(state.book.i
 function newSendID(){return typeof crypto.randomUUID==='function'?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),byte=>byte.toString(16).padStart(2,'0')).join('');}
 function isPDF(){return state.book?.source_type==='pdf';}
 function autoSend(){return false;}
-function updateImportActions(){const action=autoSend()?'Send':'Prepare';$('import-article').textContent=action;$('import-text').textContent=action;$('open-settings').textContent=state.settings.kindle_address||'Set up Kindle';}
+function readerAction(){
+  const labels = {kindle:'Send to Kindle', kobo:'Send to Kobo', pocketbook:'Send to PocketBook',
+                  books:'Open in Apple Books', epub:'Save EPUB'};
+  return labels[state.settings.reader] || labels.kindle;
+}
+function updateImportActions(){
+  $('open-settings').textContent='Settings';
+  $('send-kindle').textContent=readerAction();
+  $('export').hidden=state.settings.reader==='epub';
+  $('export-success').querySelector('a').hidden=(state.settings.reader || 'kindle')!=='kindle';
+}
 async function refreshSettings(){const result=await(await request('/api/settings')).json();state.settings=result.settings||result;updateImportActions();return state.settings;}
 async function importPreferences(){try{await refreshSettings();}catch(_){state.settings={...state.settings,configured:false};updateImportActions();}return autoSend();}
 function startProgress(message){state.busy=true;const generation=++state.generation;$('error-banner').hidden=true;showView('processing');$('processing-message').textContent=message;$('processing-detail').textContent='';$('progress').value=0;announce(message);return generation;}
@@ -99,7 +109,7 @@ function loadBook(book){
   $('book-title').value=book.title||'Untitled';$('book-author').value=book.author||'';$('book-language').value=book.language||'en';$('book-heading').textContent=$('book-title').value;
   const parts=[];if(isPDF())parts.push(`${book.page_count} pages`);if(book.stats?.words)parts.push(`${Number(book.stats.words).toLocaleString()} words`);if(Number(book.import_info?.chapters)>1)parts.push(`${book.import_info.chapters} chapters`);
   $('book-summary').textContent=parts.join(' · ');$('page-total').textContent=`of ${book.page_count}`;$('page-number').min=pageBounds().first;$('page-number').max=pageBounds().last;
-  $('export-success').hidden=true;$('delivery-status').hidden=true;$('toggle-edit').textContent='Edit text';$('toggle-edit').setAttribute('aria-pressed','false');$('send-kindle').textContent='Send to Kindle';
+  $('export-success').hidden=true;$('delivery-status').hidden=true;$('toggle-edit').textContent='Edit text';$('toggle-edit').setAttribute('aria-pressed','false');$('send-kindle').textContent=readerAction();
   configureSource();showView('workspace');renderWarnings();renderPage();refreshCoverPreview();updateCoverControls();if(book.delivery)renderDelivery(book.delivery);window.scrollTo({top:0,behavior:'smooth'});announce('Preview ready.');
 }
 
@@ -276,12 +286,15 @@ function editorFor(block){
   if(block.kind==='image')card.append(imageFor(block));else{const input=document.createElement('textarea');input.value=block.text||'';input.rows=Math.min(12,Math.max(3,Math.ceil(input.value.length/46)));input.setAttribute('aria-label',`${block.kind} text on page ${block.page||1}`);input.addEventListener('input',()=>{block.text=input.value;markChanged();});card.append(input);}return card;
 }
 function goPage(page){if(!state.book||!Number.isFinite(page))return;const bounds=pageBounds();state.page=Math.max(bounds.first,Math.min(bounds.last,Math.floor(page)));renderPage();}
-function markChanged(){$('export-success').hidden=true;$('delivery-status').hidden=true;$('send-kindle').textContent='Send to Kindle';}
+function markChanged(){$('export-success').hidden=true;$('delivery-status').hidden=true;$('send-kindle').textContent=readerAction();}
 function exportPayload(){const title=$('book-title').value.trim(),language=$('book-language').value.trim()||'en';if(!title)throw new Error('Enter a title.');if(!/^[a-zA-Z]{2,8}(?:-[a-zA-Z0-9]{1,8})*$/.test(language))throw new Error('Enter a language code such as en or fr.');return{title,author:$('book-author').value.trim(),language,blocks:state.book.blocks,facsimile_pages:[...state.facsimile].sort((a,b)=>a-b)};}
 async function exportBook(){
-  if(!state.book||state.coverBusy)return;const button=$('export');button.disabled=true;button.textContent='Exporting…';$('error-banner').hidden=true;
+  if(!state.book||state.coverBusy)return;const button=$('export').hidden ? $('send-kindle') : $('export');
+  if(button.disabled)return;
+  const label=button.textContent;
+  button.disabled=true;button.textContent='Exporting…';$('error-banner').hidden=true;
   try{const payload=exportPayload();const response=await request(bookURL('/export'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const blob=await response.blob();const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download=`${payload.title.replace(/[<>:"/\\|?*\u0000-\u001f]/g,'').slice(0,150)||'book'}.epub`;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);if(window.readElsewhereNative){announce('Choose where to save the EPUB.');}else{$('export-success').hidden=false;announce('EPUB downloaded.');}}
-  catch(error){showError(error.message);}finally{button.disabled=false;button.textContent='EPUB';}
+  catch(error){showError(error.message);}finally{button.disabled=false;button.textContent=label;}
 }
 function renderDelivery(result){
   const delivery=result.delivery||result;const area=$('delivery-status');area.hidden=false;area.classList.toggle('delivery-error',['error','uncertain'].includes(delivery.status)||delivery.ok===false);
@@ -306,17 +319,20 @@ function sendPayload() {
 
 async function sendKindle(options={}){
   if(!state.book||state.sending||state.coverBusy)return;
+  const reader=state.settings.reader || 'kindle';
+  if(reader==='epub')return exportBook();
   const bookID=state.book.id,generation=state.generation;let automatic=options.automatic===true;
   const active=()=>state.generation===generation&&state.book?.id===bookID;
-  state.sending=true;updateCoverControls();const button=$('send-kindle');button.disabled=true;$('error-banner').hidden=true;
+  state.sending=true;$('open-settings').disabled=true;updateCoverControls();const button=$('send-kindle');button.disabled=true;$('error-banner').hidden=true;
   let operation;
   try{
-    const payload=sendPayload(),key=JSON.stringify(payload);
+    const payload={...sendPayload(),reader},key=JSON.stringify(payload);
     operation=state.sendOperation;
     if(operation&&!operation.settled&&operation.submitted&&operation.key===key)automatic=operation.automatic;
     else{operation={id:automatic?`auto-${bookID}`:newSendID(),key,automatic,settled:false,submitted:false};state.sendOperation=operation;}
     const settings=await refreshSettings();
     if(!active())return;
+    if((settings.reader || 'kindle')!==reader)throw new Error('Reader changed. Review the new destination and try again.');
     if(!settings.configured){if(!automatic)await openSettings('Add your Kindle address first.');return;}
     if(automatic&&settings.auto_send===false)return;
     button.textContent='Sending…';
@@ -330,11 +346,20 @@ async function sendKindle(options={}){
       await new Promise(resolve=>setTimeout(resolve,650));
     }
   }catch(error){if(active())showError(error.message);}
-  finally{if(active()){state.sending=false;updateCoverControls();button.disabled=false;if(button.textContent==='Sending…')button.textContent='Send to Kindle';}}
+  finally{if(active()){state.sending=false;$('open-settings').disabled=false;updateCoverControls();button.disabled=false;if(button.textContent==='Sending…')button.textContent=readerAction();}}
 }
-async function reset(){const previous=state.book?bookURL():null;state.generation++;resetCoverState();state.book=null;state.original=null;state.facsimile.clear();state.sourceRequest=null;state.sendOperation=null;state.sending=false;state.busy=false;$('send-kindle').disabled=false;$('file-input').value='';$('error-banner').hidden=true;showView('welcome');window.scrollTo({top:0,behavior:'smooth'});$('article-url').focus();if(previous){try{await request(previous,{method:'DELETE'});}catch(_){}}}
+async function reset(){const previous=state.book?bookURL():null;state.generation++;resetCoverState();state.book=null;state.original=null;state.facsimile.clear();state.sourceRequest=null;state.sendOperation=null;state.sending=false;$('open-settings').disabled=false;state.busy=false;$('send-kindle').disabled=false;$('file-input').value='';$('error-banner').hidden=true;showView('welcome');window.scrollTo({top:0,behavior:'smooth'});$('article-url').focus();if(previous){try{await request(previous,{method:'DELETE'});}catch(_){}}}
 function setImportTab(type){const article=type==='article';$('article-import').hidden=!article;$('pdf-import').hidden=article;for(const[id,selected]of[['article-tab',article],['pdf-tab',!article]]){$(id).setAttribute('aria-selected',String(selected));$(id).tabIndex=selected?0:-1;}}
 function updateSettingsFields(){
+  const reader=$('reader-choice').value;
+  const kindle=reader==='kindle';
+  $('kindle-fields').hidden=$('kindle-fields').disabled=!kindle;
+  $('pocket-fields').hidden=$('pocket-address').disabled=reader!=='pocketbook';
+  $('test-kindle').hidden=!kindle;
+  const help={kobo:'Connect your Kobo by USB and tap Connect on its screen.',
+              pocketbook:'Uses your default Apple Mail account.'};
+  $('reader-help').hidden=!help[reader];
+  $('reader-help').textContent=help[reader] || '';
   const smtp=$('delivery-method').value==='smtp';$('smtp-fields').hidden=!smtp;$('apple-mail-setup').hidden=smtp;$('mail-method-note').hidden=!smtp;
   for(const input of $('smtp-fields').querySelectorAll('input,select'))input.disabled=!smtp;
   for(const id of ['mail-sender','mail-host','mail-port','mail-username'])$(id).required=smtp;
@@ -343,18 +368,23 @@ function updateSettingsFields(){
   const link=document.createElement('a');link.href='https://www.amazon.com/mycd';link.target='_blank';link.rel='noopener noreferrer';link.textContent='Amazon’s Approved Personal Document E-mail List';$('mail-method-note').append(link,document.createTextNode(' under Preferences → Personal Document Settings. Required once: Amazon blocks unapproved senders. After approving, send again. Check email for Amazon’s verification request; click Verify Request if asked.'));
 }
 function applySettings(data){
-  const value=data.settings||data;state.settings=value;$('kindle-address').value=value.kindle_address||'';$('delivery-method').value=value.method==='smtp'?'smtp':'apple_mail';
+  const value=data.settings||data;state.settings=value;
+  $('reader-choice').value=value.reader || 'kindle';
+  $('pocket-address').value=value.pocketbook_address || '';
+  $('kindle-address').value=value.kindle_address||'';$('delivery-method').value=value.method==='smtp'?'smtp':'apple_mail';
   const map={host:'mail-host',port:'mail-port',security:'mail-security',username:'mail-username',sender:'mail-sender'};for(const[key,id]of Object.entries(map))$(id).value=value[key]||(key==='port'?587:key==='security'?'starttls':'');
   setMailSender(value.mail_sender||'');
   $('mail-password').value='';$('mail-password').placeholder=value.password_saved?'Leave blank to keep saved password':'';$('password-note').textContent=value.password_saved?(value.password_storage==='keychain'?'Saved in macOS Keychain.':'Saved for this session only.'):'Stored in macOS Keychain when available.';updateSettingsFields();updateImportActions();
 }
-async function openSettings(message=''){$('settings-error').hidden=!message;$('settings-error').textContent=message;if(!$('settings-dialog').open)$('settings-dialog').showModal();try{applySettings(await refreshSettings());if($('delivery-method').value==='apple_mail')await refreshMailAccounts();}catch(error){$('settings-error').hidden=false;$('settings-error').textContent=error.message;}}
+async function openSettings(message=''){$('settings-error').hidden=!message;$('settings-error').textContent=message;if(!$('settings-dialog').open)$('settings-dialog').showModal();try{applySettings(await refreshSettings());if(state.settings.kindle_address && $('reader-choice').value==='kindle' && $('delivery-method').value==='apple_mail')await refreshMailAccounts();}catch(error){$('settings-error').hidden=false;$('settings-error').textContent=error.message;}}
 $('settings-form').addEventListener('submit',async event=>{
   event.preventDefault();const button=$('save-settings');if(button.disabled)return;
-  const config={method:$('delivery-method').value,kindle_address:$('kindle-address').value.trim(),auto_send:false,mail_sender:$('apple-mail-sender').value};
+  const reader=$('reader-choice').value;
+  const config={reader,pocketbook_address:$('pocket-address').value.trim()};
+  if(reader==='kindle')Object.assign(config,{method:$('delivery-method').value,kindle_address:$('kindle-address').value.trim(),auto_send:false,mail_sender:$('apple-mail-sender').value});
   if(config.method==='smtp'){Object.assign(config,{host:$('mail-host').value.trim(),port:Number($('mail-port').value),security:$('mail-security').value,username:$('mail-username').value.trim(),sender:$('mail-sender').value.trim()});if($('mail-password').value)config.password=$('mail-password').value;}
   button.disabled=true;$('test-kindle').disabled=true;button.textContent='Saving…';$('settings-error').hidden=true;
-  try{const result=await(await request('/api/settings',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(config)})).json();if(result.ok===false)throw new Error(result.message||'Could not save settings.');$('mail-password').value='';applySettings(await refreshSettings());if(event.submitter?.id==='test-kindle'){await sendSetupTest();}else{$('settings-dialog').close();announce('Kindle address saved.');}}
+  try{const result=await(await request('/api/settings',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(config)})).json();if(result.ok===false)throw new Error(result.message||'Could not save settings.');$('mail-password').value='';applySettings(result);markChanged();state.sendOperation=null;if(reader==='kindle' && event.submitter?.id==='test-kindle'){await sendSetupTest();}else{$('settings-dialog').close();announce('Settings saved.');}}
   catch(error){$('settings-error').hidden=false;$('settings-error').textContent=error.message;}finally{button.disabled=false;$('test-kindle').disabled=false;button.textContent='Save';}
 });
 $('article-form').addEventListener('submit',event=>{event.preventDefault();beginURL($('article-url').value);});
@@ -375,6 +405,7 @@ $('font-size').addEventListener('input',event=>document.documentElement.style.se
 $('restore-page').addEventListener('click',()=>{if(isPDF()){const restored=clone(state.original.blocks.filter(block=>Number(block.page||1)===state.page));state.book.blocks=[...state.book.blocks.filter(block=>Number(block.page)<state.page),...restored,...state.book.blocks.filter(block=>Number(block.page)>state.page)];}else state.book.blocks=clone(state.original.blocks);renderPage();markChanged();announce('Original extracted text restored.');});
 $('book-title').addEventListener('input',()=>{$('book-heading').textContent=$('book-title').value||'Untitled';markChanged();scheduleCoverPreview();});$('book-author').addEventListener('input',()=>{markChanged();scheduleCoverPreview();});$('book-language').addEventListener('input',markChanged);$('export').addEventListener('click',exportBook);$('new-book').addEventListener('click',reset);$('source-choice-back').addEventListener('click',reset);$('source-image').addEventListener('error',()=>{$('source-image').hidden=true;$('source-error').hidden=false;});
 $('choose-cover').addEventListener('click',()=>$('cover-file').click());$('cover-file').addEventListener('change',event=>chooseCoverFile(event.target.files[0]));$('reset-cover').addEventListener('click',resetCover);$('find-cover').addEventListener('click',openCoverSearch);$('close-cover-dialog').addEventListener('click',()=>$('cover-dialog').close());$('cover-dialog').addEventListener('close',()=>{state.coverSearchSerial++;});$('cover-search-form').addEventListener('submit',event=>{event.preventDefault();searchCovers();});
+$('reader-choice').addEventListener('change',updateSettingsFields);
 $('open-settings').addEventListener('click',()=>openSettings());$('close-settings').addEventListener('click',()=>$('settings-dialog').close());$('settings-dialog').addEventListener('close',()=>$('mail-password').value='');$('delivery-method').addEventListener('change',updateSettingsFields);$('mail-security').addEventListener('change',()=>{$('mail-port').value=$('mail-security').value==='ssl'?465:587;});$('send-kindle').addEventListener('click',sendKindle);
 function setTheme(dark){document.documentElement.dataset.theme=dark?'dark':'light';$('theme-toggle').textContent=dark?'Light':'Dark';$('theme-toggle').setAttribute('aria-label',`Switch to ${dark?'light':'dark'} theme`);try{localStorage.setItem('readelsewhere-theme',dark?'dark':'light');}catch(_){}}
 $('theme-toggle').addEventListener('click',()=>setTheme(document.documentElement.dataset.theme!=='dark'));try{setTheme(localStorage.getItem('readelsewhere-theme')==='dark');}catch(_){setTheme(false);}

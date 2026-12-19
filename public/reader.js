@@ -20,10 +20,7 @@ function review(file, title, author, preview, cover) {
   el('title').textContent = title;
   el('author').textContent = author || '';
   el('preview').textContent = preview || '';
-  const canShare = navigator.canShare?.({files:[file]});
-  el('share').hidden = !canShare;
-  el('hint').textContent = '';
-  el('send').disabled = false;
+  updateReaderAction();
   el('home').hidden = true;
   el('review').hidden = false;
 }
@@ -88,5 +85,4 @@ el('theme').onclick = () => {
   setTheme(document.documentElement.dataset.theme !== 'dark');
   try { localStorage.setItem('readelsewhere.theme', document.documentElement.dataset.theme); } catch {}
 };
-el('openSettings').onclick = () => el('settings').showModal();
 el('closeSettings').onclick = () => el('settings').close();
